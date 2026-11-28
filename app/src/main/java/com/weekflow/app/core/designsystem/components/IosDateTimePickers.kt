@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -52,7 +54,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,15 +96,21 @@ fun <T> IosWheelPicker(
     if (items.isEmpty()) return
     val iosColors = LocalIosColors.current
     val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
 
-    val halfVisible = visibleItemsCount / 2
-    val safeInitialIndex = selectedIndex.coerceIn(0, items.lastIndex)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = safeInitialIndex)
-    val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    val currentOnItemSelected by rememberUpdatedState(onItemSelected)
+    val currentItems by rememberUpdatedState(items)
 
-    val itemHeightPx = with(density) { itemHeight.toPx() }
+    val halfVisible = visibleItemsCount / 2
+    val safeSelectedIndex = selectedIndex.coerceIn(0, items.lastIndex)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = safeSelectedIndex)
+    val flingBehavior = rememberSnapFlingBehavior(
+        lazyListState = listState,
+        snapPosition = SnapPosition.Center
+    )
+
+    var isSyncingProgrammatically by remember { mutableStateOf(false) }
+    var lastEmittedIndex by remember { mutableIntStateOf(safeSelectedIndex) }
 
     // Block unconsumed vertical overscroll from leaking to parent verticalScroll / ModalBottomSheet
     val isolateVerticalScroll = remember {
@@ -121,35 +128,67 @@ fun <T> IosWheelPicker(
         }
     }
 
+    // Compute exact centered item from LazyList layout geometry so snapping never drifts on fractional DPI
     val centerIndex by remember {
         derivedStateOf {
-            val offset = listState.firstVisibleItemScrollOffset
-            val idx = if (offset > itemHeightPx / 2f) {
-                listState.firstVisibleItemIndex + 1
+            val layoutInfo = listState.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            val lastIdx = currentItems.lastIndex.coerceAtLeast(0)
+            if (visibleItems.isEmpty()) {
+                listState.firstVisibleItemIndex.coerceIn(0, lastIdx)
             } else {
-                listState.firstVisibleItemIndex
+                val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+                val closest = visibleItems.minByOrNull { item ->
+                    abs((item.offset + item.size / 2) - viewportCenter)
+                }
+                (closest?.index ?: listState.firstVisibleItemIndex).coerceIn(0, lastIdx)
             }
-            idx.coerceIn(0, items.lastIndex)
         }
     }
 
-    // Sync external selectedIndex changes (e.g. from quick preset buttons)
-    LaunchedEffect(selectedIndex) {
-        val target = selectedIndex.coerceIn(0, items.lastIndex)
-        if (!listState.isScrollInProgress && centerIndex != target) {
-            listState.animateScrollToItem(target)
+    // Sync external selectedIndex changes (chips, custom input, or parent-clamped values after scroll settles)
+    LaunchedEffect(safeSelectedIndex, listState.isScrollInProgress) {
+        val target = safeSelectedIndex.coerceIn(0, currentItems.lastIndex)
+        val isExternalUpdate = target != lastEmittedIndex
+        val isClampedMismatchAfterSettle = !listState.isScrollInProgress && !isSyncingProgrammatically && centerIndex != target
+        if ((isExternalUpdate || isClampedMismatchAfterSettle) && centerIndex != target) {
+            isSyncingProgrammatically = true
+            try {
+                lastEmittedIndex = target
+                listState.animateScrollToItem(target)
+            } finally {
+                isSyncingProgrammatically = false
+            }
+        } else if (isExternalUpdate && centerIndex == target) {
+            lastEmittedIndex = target
         }
     }
 
-    // Emit selection & haptic feedback when scrolling settles or crosses an item
+    // Emit selection & haptic feedback during user scroll without stale lambda captures
     LaunchedEffect(listState) {
         snapshotFlow { centerIndex }
             .distinctUntilChanged()
             .drop(1)
             .collect { idx ->
-                if (idx in items.indices) {
+                if (!isSyncingProgrammatically && idx in currentItems.indices) {
+                    lastEmittedIndex = idx
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onItemSelected(idx, items[idx])
+                    currentOnItemSelected(idx, currentItems[idx])
+                }
+            }
+    }
+
+    // Guarantee final settled item is committed once snap fling finishes
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { inProgress ->
+                if (!inProgress && !isSyncingProgrammatically) {
+                    val settled = centerIndex
+                    if (settled in currentItems.indices && settled != lastEmittedIndex) {
+                        lastEmittedIndex = settled
+                        currentOnItemSelected(settled, currentItems[settled])
+                    }
                 }
             }
     }
@@ -199,9 +238,18 @@ fun <T> IosWheelPicker(
                         .height(itemHeight)
                         .alpha(alpha)
                         .clickable {
-                            coroutineScope.launch {
-                                listState.animateScrollToItem(index)
-                                onItemSelected(index, items[index])
+                            if (index in currentItems.indices) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                lastEmittedIndex = index
+                                currentOnItemSelected(index, currentItems[index])
+                                coroutineScope.launch {
+                                    isSyncingProgrammatically = true
+                                    try {
+                                        listState.animateScrollToItem(index)
+                                    } finally {
+                                        isSyncingProgrammatically = false
+                                    }
+                                }
                             }
                         },
                     contentAlignment = Alignment.Center
@@ -309,8 +357,8 @@ fun IosWheelTimePickerDialog(
     val hours = remember { (0..23).toList() }
     val minutes = remember { (0..59).toList() }
 
-    var selectedHour by remember { mutableIntStateOf(parsed.hour) }
-    var selectedMinute by remember { mutableIntStateOf(parsed.minute) }
+    var selectedHour by remember(initialTime) { mutableIntStateOf(parsed.hour) }
+    var selectedMinute by remember(initialTime) { mutableIntStateOf(parsed.minute) }
 
     val dialogBg = if (iosColors.isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
     val dialogBorder = if (iosColors.isDark) Color(0xFF333336) else Color(0xFFE5E5EA)
@@ -577,8 +625,8 @@ fun IosCalendarDatePickerDialog(
         runCatching { LocalDate.parse(initialDateIso.trim()) }.getOrDefault(today)
     }
 
-    var selectedDate by remember { mutableStateOf(initialDate) }
-    var displayedMonth by remember { mutableStateOf(YearMonth.from(initialDate)) }
+    var selectedDate by remember(initialDateIso) { mutableStateOf(initialDate) }
+    var displayedMonth by remember(initialDateIso) { mutableStateOf(YearMonth.from(initialDate)) }
 
     val dialogBg = if (iosColors.isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
     val dialogBorder = if (iosColors.isDark) Color(0xFF333336) else Color(0xFFE5E5EA)

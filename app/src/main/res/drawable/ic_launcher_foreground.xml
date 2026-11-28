@@ -5,61 +5,68 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Subtle drop shadow on calendar body -->
+    <!-- Soft ambient drop shadow behind the origami W -->
     <path
-        android:fillColor="#22000000"
-        android:pathData="M31,31 h46 c4.4,0 8,3.6 8,8 v38 c0,4.4 -3.6,8 -8,8 h-46 c-4.4,0 -8,-3.6 -8,-8 v-38 c0,-4.4 3.6,-8 8,-8 z" />
+        android:fillColor="#1E091A4A"
+        android:pathData="M25.5,38.0 L33.5,38.0 L41.5,63.2 L49.8,43.5 L58.2,43.5 L66.5,63.2 L74.8,38.0 L83.2,38.0 L71.2,73.2 L62.8,73.2 L54.0,53.2 L45.2,73.2 L36.8,73.2 Z" />
 
-    <!-- Calendar main white card -->
+    <!-- Back-left ascending fold band (shaded cool silver) -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M31,29 h46 c4.4,0 8,3.6 8,8 v38 c0,4.4 -3.6,8 -8,8 h-46 c-4.4,0 -8,-3.6 -8,-8 v-38 c0,-4.4 3.6,-8 8,-8 z" />
+        android:fillColor="#DCE4F2"
+        android:pathData="M37.0,71.5 L45.2,71.5 L58.0,42.0 L50.0,42.0 Z" />
 
-    <!-- Top header stripe (iOS Blue/Indigo) -->
+    <!-- Lower-left inner origami crease shadow -->
     <path
-        android:fillColor="#007AFF"
-        android:pathData="M31,29 h46 c4.4,0 8,3.6 8,8 v8 h-62 v-8 c0,-4.4 3.6,-8 8,-8 z" />
+        android:fillColor="#BCC8DF"
+        android:pathData="M41.2,61.8 L45.2,71.5 L43.4,56.8 Z" />
 
-    <!-- Calendar rings -->
+    <!-- Back-right descending fold band (soft cool white) -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M40,25 c1.1,0 2,0.9 2,2 v6 c0,1.1 -0.9,2 -2,2 s-2,-0.9 -2,-2 v-6 c0,-1.1 0.9,-2 2,-2 z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M68,25 c1.1,0 2,0.9 2,2 v6 c0,1.1 -0.9,2 -2,2 s-2,-0.9 -2,-2 v-6 c0,-1.1 0.9,-2 2,-2 z" />
+        android:fillColor="#E6ECF7"
+        android:pathData="M50.0,42.0 L58.0,42.0 L71.0,71.5 L62.8,71.5 Z" />
 
-    <!-- Flow Rhythm / Waves representing schedule blocks -->
+    <!-- Center origami crease shadow under peak -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#007AFF"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M38,52 h16" />
+        android:fillColor="#C4D0E5"
+        android:pathData="M54.0,51.2 L58.0,42.0 L56.0,55.8 Z" />
 
+    <!-- Lower-right inner origami crease shadow -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#5856D6"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M38,61 h24" />
+        android:fillColor="#BCC8DF"
+        android:pathData="M66.8,61.8 L62.8,71.5 L64.6,56.8 Z" />
 
+    <!-- Crisp top-center origami fold highlight -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#34C759"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M38,70 h12" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M50.0,42.0 L58.0,42.0 L54.0,51.2 Z" />
 
-    <!-- Circular check badge at bottom right -->
+    <!-- Front-left descending white leg with smooth geometric corners -->
     <path
-        android:fillColor="#34C759"
-        android:pathData="M67,65 c6.075,0 11,4.925 11,11 s-4.925,11 -11,11 s-11,-4.925 -11,-11 s4.925,-11 11,-11 z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M25.0,36.5 L31.2,36.5 Q33.0,36.5 33.6,38.2 L45.2,71.5 L39.0,71.5 Q37.2,71.5 36.6,69.8 Z" />
 
+    <!-- Front-right ascending white base leg (exact flush join behind checkmark) -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M62.5,76 l3,3.2 l6,-6.4" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M62.8,71.5 L69.0,71.5 Q70.8,71.5 71.4,69.8 L77.72,51.9 L70.6,56.8 L68.92,53.65 Z" />
+
+    <!-- Geometric emerald origami checkmark: short left arm -->
+    <path
+        android:fillColor="#24CC6B"
+        android:pathData="M62.8,42.2 L67.8,42.2 Q69.2,42.2 69.9,43.4 L73.2,50.8 L70.6,56.8 Z" />
+
+    <!-- Checkmark short-arm inner crease shadow -->
+    <path
+        android:fillColor="#18AD57"
+        android:pathData="M68.6,44.4 L72.2,52.8 L70.6,56.8 L67.6,49.8 Z" />
+
+    <!-- Geometric emerald origami checkmark: long right ascending wing (exact collinear edge to 83.0,36.5) -->
+    <path
+        android:fillColor="#1EC463"
+        android:pathData="M68.4,51.6 L73.8,38.1 Q74.5,36.5 76.2,36.5 L83.0,36.5 L77.72,51.9 L70.6,56.8 Z" />
+
+    <!-- Long right wing folded bevel shadow facet -->
+    <path
+        android:fillColor="#149D4E"
+        android:pathData="M83.0,36.5 L77.72,51.9 L70.6,56.8 L76.6,41.6 Z" />
 </vector>

@@ -198,13 +198,14 @@ fun RegularRemindersSheet(
     var editIntervalMinutes by remember { mutableIntStateOf(60) }
     var isCustomIntervalInputOpen by remember { mutableStateOf(false) }
     var customMinutesText by remember { mutableStateOf("60") }
-    var minWheelResetKey by remember { mutableIntStateOf(0) }
+    var editorSessionKey by remember { mutableIntStateOf(0) }
     var editStartTime by remember { mutableStateOf("09:00") }
     var editEndTime by remember { mutableStateOf("21:00") }
     var editExactTime by remember { mutableStateOf("09:00") }
     var editDaysOfWeek by remember { mutableStateOf<List<Int>>(emptyList()) }
 
     fun openCreateEditor() {
+        editorSessionKey++
         editingReminder = null
         isCreatingNew = true
         editTitle = ""
@@ -219,6 +220,7 @@ fun RegularRemindersSheet(
     }
 
     fun openEditEditor(reminder: RegularReminder) {
+        editorSessionKey++
         isCreatingNew = false
         editingReminder = reminder
         editTitle = reminder.title
@@ -455,7 +457,7 @@ fun RegularRemindersSheet(
                                         val digits = raw.filter { it.isDigit() }.take(3)
                                         customMinutesText = digits
                                         val parsed = digits.toIntOrNull()
-                                        if (parsed != null) {
+                                        if (parsed != null && parsed >= 1) {
                                             editIntervalMinutes = parsed.coerceIn(1, MAX_INTERVAL_MINUTES)
                                         }
                                     },
@@ -485,62 +487,58 @@ fun RegularRemindersSheet(
                                 )
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                            key(editorSessionKey) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = "Часы",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = iosColors.textSecondary
-                                    )
-                                    IosWheelPicker(
-                                        items = hoursOptions,
-                                        selectedIndex = selectedHours,
-                                        onItemSelected = { _, hrs ->
-                                            val nextTotal = (hrs * 60 + selectedMinutes).coerceIn(1, MAX_INTERVAL_MINUTES)
-                                            editIntervalMinutes = nextTotal
-                                            customMinutesText = nextTotal.toString()
-                                        },
-                                        itemLabel = { hrs -> "$hrs ч" },
-                                        visibleItemsCount = 3,
-                                        itemHeight = 36.dp,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "Минуты",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = iosColors.textSecondary
-                                    )
-                                    key(minWheelResetKey) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = "Часы",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = iosColors.textSecondary
+                                        )
+                                        IosWheelPicker(
+                                            items = hoursOptions,
+                                            selectedIndex = selectedHours,
+                                            onItemSelected = { _, hrs ->
+                                                val nextTotal = (hrs * 60 + selectedMinutes).coerceIn(1, MAX_INTERVAL_MINUTES)
+                                                editIntervalMinutes = nextTotal
+                                                customMinutesText = nextTotal.toString()
+                                            },
+                                            itemLabel = { hrs -> "$hrs ч" },
+                                            visibleItemsCount = 3,
+                                            itemHeight = 40.dp,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = "Минуты",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = iosColors.textSecondary
+                                        )
                                         IosWheelPicker(
                                             items = minutesOptions,
                                             selectedIndex = selectedMinutes,
                                             onItemSelected = { _, mins ->
-                                                val raw = selectedHours * 60 + mins
-                                                if (raw == 0) {
-                                                    minWheelResetKey++
-                                                }
-                                                val nextTotal = raw.coerceIn(1, MAX_INTERVAL_MINUTES)
+                                                val nextTotal = (selectedHours * 60 + mins).coerceIn(1, MAX_INTERVAL_MINUTES)
                                                 editIntervalMinutes = nextTotal
                                                 customMinutesText = nextTotal.toString()
                                             },
                                             itemLabel = { mins -> "$mins мин" },
                                             visibleItemsCount = 3,
-                                            itemHeight = 36.dp,
+                                            itemHeight = 40.dp,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
@@ -658,7 +656,8 @@ fun RegularRemindersSheet(
                                 onClick = {
                                     val cleanTitle = editTitle.trim()
                                     if (cleanTitle.isNotEmpty()) {
-                                        val finalInterval = editIntervalMinutes.coerceIn(1, MAX_INTERVAL_MINUTES)
+                                        val parsedCustom = if (isCustomIntervalInputOpen) customMinutesText.toIntOrNull() else null
+                                        val finalInterval = (parsedCustom ?: editIntervalMinutes).coerceIn(1, MAX_INTERVAL_MINUTES)
                                         if (isCreatingNew) {
                                             val created = RegularReminder(
                                                 id = UUID.randomUUID().toString(),

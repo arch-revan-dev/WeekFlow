@@ -1,20 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="10 10 88 88">
   <defs>
     <linearGradient id="wf-bg" x1="10" y1="10" x2="98" y2="98" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#007AFF"/>
-      <stop offset="0.5" stop-color="#0A84FF"/>
-      <stop offset="1" stop-color="#5856D6"/>
+      <stop offset="0" stop-color="#0070FF"/>
+      <stop offset="0.52" stop-color="#1E5BFF"/>
+      <stop offset="1" stop-color="#4F46E5"/>
     </linearGradient>
   </defs>
   <rect x="10" y="10" width="88" height="88" rx="22" fill="url(#wf-bg)"/>
-  <path fill="#22000000" d="M31,31 h46 c4.4,0 8,3.6 8,8 v38 c0,4.4 -3.6,8 -8,8 h-46 c-4.4,0 -8,-3.6 -8,-8 v-38 c0,-4.4 3.6,-8 8,-8 z"/>
-  <path fill="#FFFFFF" d="M31,29 h46 c4.4,0 8,3.6 8,8 v38 c0,4.4 -3.6,8 -8,8 h-46 c-4.4,0 -8,-3.6 -8,-8 v-38 c0,-4.4 3.6,-8 8,-8 z"/>
-  <path fill="#007AFF" d="M31,29 h46 c4.4,0 8,3.6 8,8 v8 h-62 v-8 c0,-4.4 3.6,-8 8,-8 z"/>
-  <path fill="#FFFFFF" d="M40,25 c1.1,0 2,0.9 2,2 v6 c0,1.1 -0.9,2 -2,2 s-2,-0.9 -2,-2 v-6 c0,-1.1 0.9,-2 2,-2 z"/>
-  <path fill="#FFFFFF" d="M68,25 c1.1,0 2,0.9 2,2 v6 c0,1.1 -0.9,2 -2,2 s-2,-0.9 -2,-2 v-6 c0,-1.1 0.9,-2 2,-2 z"/>
-  <path fill="none" stroke="#007AFF" stroke-width="3.2" stroke-linecap="round" d="M38,52 h16"/>
-  <path fill="none" stroke="#5856D6" stroke-width="3.2" stroke-linecap="round" d="M38,61 h24"/>
-  <path fill="none" stroke="#34C759" stroke-width="3.2" stroke-linecap="round" d="M38,70 h12"/>
-  <circle cx="67" cy="76" r="11" fill="#34C759"/>
-  <path fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M62.5,76 l3,3.2 l6,-6.4"/>
+  <path fill="#1E091A4A" d="M25.5,38.0 L33.5,38.0 L41.5,63.2 L49.8,43.5 L58.2,43.5 L66.5,63.2 L74.8,38.0 L83.2,38.0 L71.2,73.2 L62.8,73.2 L54.0,53.2 L45.2,73.2 L36.8,73.2 Z"/>
+  <path fill="#DCE4F2" d="M37.0,71.5 L45.2,71.5 L58.0,42.0 L50.0,42.0 Z"/>
+  <path fill="#BCC8DF" d="M41.2,61.8 L45.2,71.5 L43.4,56.8 Z"/>
+  <path fill="#E6ECF7" d="M50.0,42.0 L58.0,42.0 L71.0,71.5 L62.8,71.5 Z"/>
+  <path fill="#C4D0E5" d="M54.0,51.2 L58.0,42.0 L56.0,55.8 Z"/>
+  <path fill="#BCC8DF" d="M66.8,61.8 L62.8,71.5 L64.6,56.8 Z"/>
+  <path fill="#FFFFFF" d="M50.0,42.0 L58.0,42.0 L54.0,51.2 Z"/>
+  <path fill="#FFFFFF" d="M25.0,36.5 L31.2,36.5 Q33.0,36.5 33.6,38.2 L45.2,71.5 L39.0,71.5 Q37.2,71.5 36.6,69.8 Z"/>
+  <path fill="#FFFFFF" d="M62.8,71.5 L69.0,71.5 Q70.8,71.5 71.4,69.8 L77.72,51.9 L70.6,56.8 L68.92,53.65 Z"/>
+  <path fill="#24CC6B" d="M62.8,42.2 L67.8,42.2 Q69.2,42.2 69.9,43.4 L73.2,50.8 L70.6,56.8 Z"/>
+  <path fill="#18AD57" d="M68.6,44.4 L72.2,52.8 L70.6,56.8 L67.6,49.8 Z"/>
+  <path fill="#1EC463" d="M68.4,51.6 L73.8,38.1 Q74.5,36.5 76.2,36.5 L83.0,36.5 L77.72,51.9 L70.6,56.8 Z"/>
+  <path fill="#149D4E" d="M83.0,36.5 L77.72,51.9 L70.6,56.8 L76.6,41.6 Z"/>
 </svg>
