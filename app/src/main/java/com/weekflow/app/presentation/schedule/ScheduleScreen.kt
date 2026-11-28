@@ -265,40 +265,19 @@ fun ScheduleScreen(
                             }
                         }
 
-                        val relativeWeek = DateTimeUtils.getRelativeWeekLabel(uiState.selectedDate)
-                        val isCurrentWeek = relativeWeek == "Эта неделя"
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = if (isCurrentWeek) {
-                                    DateTimeUtils.formatWeekRange(uiState.weekDays)
-                                } else {
-                                    "${DateTimeUtils.formatWeekRange(uiState.weekDays)} • $relativeWeek"
-                                },
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isCurrentWeek) iosColors.textSecondary else IosBlue,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-
-                            if (uiState.preferences.isTwoWeekCycleEnabled && uiState.activeWeekCycle != WeekCycle.EVERY_WEEK) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(iosColors.cardSecondary)
-                                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                                ) {
-                                    Text(
-                                        text = uiState.activeWeekCycle.shortBadge,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = IosBlue
-                                    )
-                                }
+                        if (uiState.preferences.isTwoWeekCycleEnabled && uiState.activeWeekCycle != WeekCycle.EVERY_WEEK) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(iosColors.cardSecondary)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = uiState.activeWeekCycle.shortBadge,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = IosBlue
+                                )
                             }
                         }
                     }

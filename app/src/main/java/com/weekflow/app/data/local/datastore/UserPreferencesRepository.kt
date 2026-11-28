@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.weekflow.app.domain.model.AppProfile
 import com.weekflow.app.domain.model.AppThemeMode
+import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
 import com.weekflow.app.domain.model.RegularReminder
 import com.weekflow.app.domain.model.ScheduleCardStyle
@@ -58,6 +59,7 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
         val CORNER_RADIUS_DP = intPreferencesKey("corner_radius_dp")
         val SHOW_BREAKS = booleanPreferencesKey("show_breaks")
         val SHOW_PROGRESS_BAR = booleanPreferencesKey("show_progress_bar")
+        val BOTTOM_BAR_STYLE = stringPreferencesKey("bottom_bar_style")
         val SCHEDULE_VIEW_MODE = stringPreferencesKey("schedule_view_mode")
         val CALENDAR_VIEW_MODE = stringPreferencesKey("calendar_view_mode")
 
@@ -106,6 +108,8 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
             val cornerRadiusDp = preferences[PreferencesKeys.CORNER_RADIUS_DP] ?: 14
             val showBreaks = preferences[PreferencesKeys.SHOW_BREAKS] ?: true
             val showProgressBar = preferences[PreferencesKeys.SHOW_PROGRESS_BAR] ?: true
+            val bottomBarStyleStr = preferences[PreferencesKeys.BOTTOM_BAR_STYLE] ?: BottomBarStyle.CLASSIC.name
+            val bottomBarStyle = try { BottomBarStyle.valueOf(bottomBarStyleStr) } catch (_: Exception) { BottomBarStyle.CLASSIC }
 
             val scheduleViewModeStr = preferences[PreferencesKeys.SCHEDULE_VIEW_MODE] ?: ScheduleViewMode.DAY_LIST.name
             val scheduleViewMode = try { ScheduleViewMode.valueOf(scheduleViewModeStr) } catch (_: Exception) { ScheduleViewMode.DAY_LIST }
@@ -143,6 +147,7 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
                 cornerRadiusDp = cornerRadiusDp,
                 showBreaks = showBreaks,
                 showProgressBar = showProgressBar,
+                bottomBarStyle = bottomBarStyle,
                 scheduleViewMode = scheduleViewMode,
                 calendarViewMode = calendarViewMode,
                 notificationsEnabled = notificationsEnabled,
@@ -241,6 +246,12 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
     override suspend fun updateShowProgressBar(show: Boolean) {
         appContext.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SHOW_PROGRESS_BAR] = show
+        }
+    }
+
+    override suspend fun updateBottomBarStyle(style: BottomBarStyle) {
+        appContext.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BOTTOM_BAR_STYLE] = style.name
         }
     }
 

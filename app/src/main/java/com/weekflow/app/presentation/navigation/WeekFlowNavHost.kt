@@ -1,21 +1,32 @@
 package com.weekflow.app.presentation.navigation
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -42,7 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +70,7 @@ import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.localization.LocalAppProfile
 import com.weekflow.app.core.notifications.NotificationScheduler
 import com.weekflow.app.domain.model.Activity
+import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CalendarEvent
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.Task
@@ -189,74 +204,86 @@ fun WeekFlowNavHost(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            // Sleek iOS / TickTick bottom tab bar without blocking blocks
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = iosColors.card.copy(alpha = 0.96f),
-                shadowElevation = 4.dp
-            ) {
-                Column(modifier = Modifier.navigationBarsPadding()) {
-                    // Subtle 0.5.dp top separator
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(0.5.dp)
-                            .background(iosColors.separator.copy(alpha = 0.5f))
-                    )
+            if (scheduleUiState.preferences.bottomBarStyle == BottomBarStyle.IOS_GLASS) {
+                IosLiquidGlassBottomBar(
+                    currentTab = currentTab,
+                    onSelectTab = { tab ->
+                        if (currentTab != tab) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            currentTab = tab
+                        }
+                    }
+                )
+            } else {
+                // Classic full-width bottom tab bar (preserved unchanged)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = iosColors.card.copy(alpha = 0.96f),
+                    shadowElevation = 4.dp
+                ) {
+                    Column(modifier = Modifier.navigationBarsPadding()) {
+                        // Subtle 0.5.dp top separator
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(0.5.dp)
+                                .background(iosColors.separator.copy(alpha = 0.5f))
+                        )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        NavigationTab.entries.forEach { tab ->
-                            val isSelected = tab == currentTab
-                            val tabLabel = tab.title
-                            val interactionSource = remember { MutableInteractionSource() }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceAround,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NavigationTab.entries.forEach { tab ->
+                                val isSelected = tab == currentTab
+                                val tabLabel = tab.title
+                                val interactionSource = remember { MutableInteractionSource() }
 
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable(
-                                        interactionSource = interactionSource,
-                                        indication = null
-                                    ) {
-                                        if (currentTab != tab) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            currentTab = tab
-                                        }
-                                    }
-                                    .padding(vertical = 3.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(
+                                Column(
                                     modifier = Modifier
-                                        .size(width = 44.dp, height = 24.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (isSelected) IosBlue.copy(alpha = 0.15f)
-                                            else Color.Transparent
-                                        ),
-                                    contentAlignment = Alignment.Center
+                                        .weight(1f)
+                                        .clickable(
+                                            interactionSource = interactionSource,
+                                            indication = null
+                                        ) {
+                                            if (currentTab != tab) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                currentTab = tab
+                                            }
+                                        }
+                                        .padding(vertical = 3.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Icon(
-                                        imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tabLabel,
-                                        tint = if (isSelected) IosBlue else iosColors.textSecondary,
-                                        modifier = Modifier.size(20.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 44.dp, height = 24.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (isSelected) IosBlue.copy(alpha = 0.15f)
+                                                else Color.Transparent
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tabLabel,
+                                            tint = if (isSelected) IosBlue else iosColors.textSecondary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(1.dp))
+                                    Text(
+                                        text = tabLabel,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isSelected) IosBlue else iosColors.textSecondary
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(1.dp))
-                                Text(
-                                    text = tabLabel,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) IosBlue else iosColors.textSecondary
-                                )
                             }
                         }
                     }
@@ -680,5 +707,165 @@ fun WeekFlowNavHost(
             )
         }
     }
+    }
+}
+
+/**
+ * Floating iOS Liquid-Glass style pill dock with animated sliding selection bubble,
+ * specular glass rim highlight, and spring-bouncing icons.
+ */
+@Composable
+private fun IosLiquidGlassBottomBar(
+    currentTab: NavigationTab,
+    onSelectTab: (NavigationTab) -> Unit
+) {
+    val iosColors = LocalIosColors.current
+    val tabs = NavigationTab.entries
+    val selectedIndex = tabs.indexOf(currentTab).coerceAtLeast(0)
+    val capsuleShape = RoundedCornerShape(32.dp)
+    val pillShape = RoundedCornerShape(26.dp)
+
+    val dockFill = if (iosColors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(Color(0xF02B2B32), Color(0xF519191E))
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(Color(0xF7FFFFFF), Color(0xF2F2F4F8))
+        )
+    }
+
+    val dockRim = if (iosColors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f))
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(Color.White, Color.Black.copy(alpha = 0.10f))
+        )
+    }
+
+    val activePillFill = if (iosColors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.16f), IosBlue.copy(alpha = 0.18f))
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(Color.White, IosBlue.copy(alpha = 0.12f))
+        )
+    }
+
+    val activePillRim = if (iosColors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.30f), IosBlue.copy(alpha = 0.22f))
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(Color.White, IosBlue.copy(alpha = 0.20f))
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(iosColors.background)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .shadow(
+                    elevation = if (iosColors.isDark) 18.dp else 12.dp,
+                    shape = capsuleShape,
+                    ambientColor = Color.Black.copy(alpha = if (iosColors.isDark) 0.55f else 0.16f),
+                    spotColor = Color.Black.copy(alpha = if (iosColors.isDark) 0.65f else 0.18f)
+                )
+                .clip(capsuleShape)
+                .background(dockFill)
+                .border(width = 1.dp, brush = dockRim, shape = capsuleShape)
+                .padding(5.dp)
+        ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val slotWidth = maxWidth / tabs.size
+                val pillOffsetX by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex,
+                    animationSpec = spring(
+                        dampingRatio = 0.78f,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "IosDockPillOffset"
+                )
+
+                // Sliding translucent active glass pill
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillOffsetX)
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .clip(pillShape)
+                        .background(activePillFill)
+                        .border(width = 0.8.dp, brush = activePillRim, shape = pillShape)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEach { tab ->
+                        val isSelected = tab == currentTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isSelected) 1.08f else 0.96f,
+                            animationSpec = spring(
+                                dampingRatio = 0.62f,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "IosDockIconScale"
+                        )
+                        val contentColor by animateColorAsState(
+                            targetValue = if (isSelected) IosBlue else iosColors.textSecondary,
+                            animationSpec = tween(durationMillis = 180),
+                            label = "IosDockContentColor"
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null
+                                ) { onSelectTab(tab) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.title,
+                                tint = contentColor,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer(
+                                        scaleX = iconScale,
+                                        scaleY = iconScale
+                                    )
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = tab.title,
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = contentColor,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

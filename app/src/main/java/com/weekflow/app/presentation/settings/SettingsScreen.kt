@@ -101,6 +101,7 @@ import com.weekflow.app.data.serialization.ValidationResult
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.AppProfile
 import com.weekflow.app.domain.model.AppThemeMode
+import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
 import com.weekflow.app.domain.model.ScheduleCardStyle
 import com.weekflow.app.domain.model.Slot
@@ -415,6 +416,29 @@ fun SettingsScreen(
                                 onItemSelected = { index ->
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     viewModel.onCornerRadiusChanged(radiusOptions[index])
+                                }
+                            )
+                        }
+
+                        // 4. Bottom Navigation Bar Style Selector
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Нижняя панель",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = iosColors.textPrimary
+                            )
+                            val navBarOptions = listOf(
+                                "Классика" to BottomBarStyle.CLASSIC,
+                                "iOS Стекло" to BottomBarStyle.IOS_GLASS
+                            )
+                            val selectedNavBarIndex = navBarOptions.indexOfFirst { it.second == uiState.preferences.bottomBarStyle }.coerceAtLeast(0)
+                            IosSegmentedControl(
+                                items = navBarOptions.map { it.first },
+                                selectedIndex = selectedNavBarIndex,
+                                onItemSelected = { index ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onBottomBarStyleChanged(navBarOptions[index].second)
                                 }
                             )
                         }

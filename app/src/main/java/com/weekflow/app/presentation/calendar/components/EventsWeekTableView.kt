@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -100,7 +101,6 @@ fun EventsWeekTableView(
     val hourHeightDpVal = BASE_HOUR_HEIGHT_DP * scaleFactor
     val hourHeightDp = hourHeightDpVal.dp
     val timeGutterDp = (BASE_TIME_GUTTER_DP * scaleFactor).dp
-    val headerHeightDp = (40f * scaleFactor).coerceIn(32f, 52f).dp
 
     val allDayByDate = remember(occurrences) {
         occurrences
@@ -186,23 +186,25 @@ fun EventsWeekTableView(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(headerHeightDp)
+                            .heightIn(min = 44.dp)
                             .padding(horizontal = 1.5.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isToday) IosBlue.copy(alpha = 0.14f) else iosColors.background)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onDateClick(date)
-                            },
+                            }
+                            .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                         ) {
                             Text(
                                 text = DateTimeUtils.getDayOfWeekShort(dayOfWeek),
-                                fontSize = (10f * scaleFactor).coerceIn(8f, 13f).sp,
+                                fontSize = 10.5.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
                                 color = when {
                                     isToday -> IosBlue
@@ -214,7 +216,8 @@ fun EventsWeekTableView(
                             )
                             Text(
                                 text = date.dayOfMonth.toString(),
-                                fontSize = (12.5f * scaleFactor).coerceIn(9.5f, 16f).sp,
+                                fontSize = 13.sp,
+                                lineHeight = 15.sp,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold,
                                 color = when {
                                     isToday -> IosBlue

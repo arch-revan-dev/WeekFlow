@@ -2,6 +2,7 @@ package com.weekflow.app.domain.repository
 
 import com.weekflow.app.domain.model.AppProfile
 import com.weekflow.app.domain.model.AppThemeMode
+import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
 import com.weekflow.app.domain.model.RegularReminder
 import com.weekflow.app.domain.model.ScheduleCardStyle
@@ -26,6 +27,7 @@ interface PreferencesRepository {
     suspend fun updateCornerRadiusDp(radius: Int)
     suspend fun updateShowBreaks(show: Boolean)
     suspend fun updateShowProgressBar(show: Boolean)
+    suspend fun updateBottomBarStyle(style: BottomBarStyle)
     suspend fun updateScheduleViewMode(mode: ScheduleViewMode)
     suspend fun updateCalendarViewMode(mode: ScheduleViewMode)
 

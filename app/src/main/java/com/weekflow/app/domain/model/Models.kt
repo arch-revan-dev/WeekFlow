@@ -369,6 +369,12 @@ data class RegularReminder(
 )
 
 @Serializable
+enum class BottomBarStyle {
+    CLASSIC,
+    IOS_GLASS
+}
+
+@Serializable
 data class UserPreferences(
     val appProfile: AppProfile = AppProfile.STUDY,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -383,6 +389,7 @@ data class UserPreferences(
     val cornerRadiusDp: Int = 14,
     val showBreaks: Boolean = true,
     val showProgressBar: Boolean = true,
+    val bottomBarStyle: BottomBarStyle = BottomBarStyle.CLASSIC,
     val scheduleViewMode: ScheduleViewMode = ScheduleViewMode.DAY_LIST,
     val calendarViewMode: ScheduleViewMode = ScheduleViewMode.DAY_LIST,
     val notificationsEnabled: Boolean = true,

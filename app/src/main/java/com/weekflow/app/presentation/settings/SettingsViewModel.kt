@@ -12,6 +12,7 @@ import com.weekflow.app.data.serialization.ValidationResult
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.AppProfile
 import com.weekflow.app.domain.model.AppThemeMode
+import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
 import com.weekflow.app.domain.model.CleanSchedulePayload
 import com.weekflow.app.domain.model.RegularReminder
@@ -356,6 +357,12 @@ class SettingsViewModel(
     fun onToggleShowProgressBar(show: Boolean) {
         viewModelScope.launch {
             preferencesRepository.updateShowProgressBar(show)
+        }
+    }
+
+    fun onBottomBarStyleChanged(style: BottomBarStyle) {
+        viewModelScope.launch {
+            preferencesRepository.updateBottomBarStyle(style)
         }
     }
 
