@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+*.aab
+*.dex
+*.class
+local.properties

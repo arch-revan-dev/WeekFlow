@@ -58,11 +58,14 @@ import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosOrange
 import com.weekflow.app.core.designsystem.IosRed
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
+import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.localization.LocalAppProfile
 import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.Activity
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.Task
 import com.weekflow.app.domain.model.WeekCycle
@@ -626,13 +629,27 @@ internal fun ZoomControlPill(
     modifier: Modifier = Modifier
 ) {
     val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val bottomOverlay = LocalBottomBarOverlayPadding.current
+    val isGlassLike = surfaceStyle != AppSurfaceStyle.SOLID
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.padding(bottom = bottomOverlay),
         shape = RoundedCornerShape(20.dp),
-        color = iosColors.card.copy(alpha = 0.94f),
+        color = when {
+            isGlassLike && iosColors.isDark -> Color(0xD41B1D25)
+            isGlassLike && !iosColors.isDark -> Color(0xE8FFFFFF)
+            else -> iosColors.card.copy(alpha = 0.94f)
+        },
         shadowElevation = 6.dp,
-        border = BorderStroke(0.8.dp, iosColors.separator.copy(alpha = 0.6f))
+        border = BorderStroke(
+            width = 0.8.dp,
+            color = if (isGlassLike) {
+                if (iosColors.isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+            } else {
+                iosColors.separator.copy(alpha = 0.6f)
+            }
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

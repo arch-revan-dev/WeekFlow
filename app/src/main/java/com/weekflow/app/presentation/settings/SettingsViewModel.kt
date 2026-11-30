@@ -11,6 +11,7 @@ import com.weekflow.app.data.serialization.AiPromptBuilder
 import com.weekflow.app.data.serialization.ValidationResult
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.AppProfile
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.AppThemeMode
 import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
@@ -363,6 +364,12 @@ class SettingsViewModel(
     fun onBottomBarStyleChanged(style: BottomBarStyle) {
         viewModelScope.launch {
             preferencesRepository.updateBottomBarStyle(style)
+        }
+    }
+
+    fun onSurfaceStyleChanged(style: AppSurfaceStyle) {
+        viewModelScope.launch {
+            preferencesRepository.updateSurfaceStyle(style)
         }
     }
 

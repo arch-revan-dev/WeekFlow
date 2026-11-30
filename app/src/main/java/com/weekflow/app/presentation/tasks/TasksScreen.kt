@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosOrange
 import com.weekflow.app.core.designsystem.IosRed
+import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
@@ -624,7 +625,12 @@ fun TasksScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 6.dp,
+                        bottom = 16.dp + LocalBottomBarOverlayPadding.current
+                    ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     when (uiState.selectedTab) {

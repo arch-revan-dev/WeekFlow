@@ -1,5 +1,6 @@
 package com.weekflow.app.presentation.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -7,6 +8,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,21 +23,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CalendarViewWeek
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CalendarViewWeek
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -65,13 +74,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
+import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.localization.LocalAppProfile
 import com.weekflow.app.core.notifications.NotificationScheduler
 import com.weekflow.app.domain.model.Activity
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CalendarEvent
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.Task
 import com.weekflow.app.domain.repository.ScheduleRepository
@@ -199,14 +217,52 @@ fun WeekFlowNavHost(
         }
     }
 
-    CompositionLocalProvider(LocalAppProfile provides activeAppProfile) {
+    val bottomBarStyle = scheduleUiState.preferences.bottomBarStyle
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val isFloatingCapsule = bottomBarStyle != BottomBarStyle.CLASSIC
+    val hazeState = rememberHazeState()
+    val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomOverlayPadding = if (isFloatingCapsule) 82.dp + navBarBottomInset else 0.dp
+
+    fun handleQuickAdd() {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        returnSheetAfterActivity = null
+        when (currentTab) {
+            NavigationTab.SCHEDULE -> {
+                activeSheet = ActiveSheet.AddSlot(
+                    defaultDayOfWeek = scheduleUiState.selectedDate.dayOfWeek.value
+                )
+            }
+            NavigationTab.CALENDAR -> {
+                activeSheet = ActiveSheet.AddEvent(
+                    dateIso = calendarViewModel.uiState.value.selectedDate.toString()
+                )
+            }
+            NavigationTab.TASKS -> {
+                activeSheet = ActiveSheet.AddTask(
+                    activityId = null,
+                    slotId = null,
+                    date = LocalDate.now()
+                )
+            }
+            NavigationTab.SETTINGS -> {}
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalAppProfile provides activeAppProfile,
+        LocalBottomBarOverlayPadding provides bottomOverlayPadding
+    ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = iosColors.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (scheduleUiState.preferences.bottomBarStyle == BottomBarStyle.IOS_GLASS) {
-                IosLiquidGlassBottomBar(
+            if (!isFloatingCapsule) {
+                ClassicDockedBottomBar(
                     currentTab = currentTab,
+                    surfaceStyle = surfaceStyle,
+                    hazeState = hazeState,
                     onSelectTab = { tab ->
                         if (currentTab != tab) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -214,80 +270,6 @@ fun WeekFlowNavHost(
                         }
                     }
                 )
-            } else {
-                // Classic full-width bottom tab bar (preserved unchanged)
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = iosColors.card.copy(alpha = 0.96f),
-                    shadowElevation = 4.dp
-                ) {
-                    Column(modifier = Modifier.navigationBarsPadding()) {
-                        // Subtle 0.5.dp top separator
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(0.5.dp)
-                                .background(iosColors.separator.copy(alpha = 0.5f))
-                        )
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceAround,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            NavigationTab.entries.forEach { tab ->
-                                val isSelected = tab == currentTab
-                                val tabLabel = tab.title
-                                val interactionSource = remember { MutableInteractionSource() }
-
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable(
-                                            interactionSource = interactionSource,
-                                            indication = null
-                                        ) {
-                                            if (currentTab != tab) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                currentTab = tab
-                                            }
-                                        }
-                                        .padding(vertical = 3.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 44.dp, height = 24.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(
-                                                if (isSelected) IosBlue.copy(alpha = 0.15f)
-                                                else Color.Transparent
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tabLabel,
-                                            tint = if (isSelected) IosBlue else iosColors.textSecondary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(1.dp))
-                                    Text(
-                                        text = tabLabel,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isSelected) IosBlue else iosColors.textSecondary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     ) { innerPadding ->
@@ -296,6 +278,11 @@ fun WeekFlowNavHost(
                 .fillMaxSize()
                 .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(state = hazeState)
+            ) {
             Crossfade(targetState = currentTab, label = "TabCrossfade") { tab ->
                 when (tab) {
                     NavigationTab.SCHEDULE -> {
@@ -407,6 +394,24 @@ fun WeekFlowNavHost(
                         )
                     }
                 }
+            }
+            } // end hazeSource content Box
+
+            if (isFloatingCapsule) {
+                FloatingCapsuleBottomBar(
+                    currentTab = currentTab,
+                    surfaceStyle = surfaceStyle,
+                    showQuickAdd = bottomBarStyle == BottomBarStyle.PILL_FAB,
+                    hazeState = hazeState,
+                    onSelectTab = { tab ->
+                        if (currentTab != tab) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            currentTab = tab
+                        }
+                    },
+                    onQuickAdd = ::handleQuickAdd,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
         }
 
@@ -710,104 +715,270 @@ fun WeekFlowNavHost(
     }
 }
 
-/**
- * Floating iOS Liquid-Glass style pill dock with animated sliding selection bubble,
- * specular glass rim highlight, and spring-bouncing icons.
- */
 @Composable
-private fun IosLiquidGlassBottomBar(
+private fun ClassicDockedBottomBar(
     currentTab: NavigationTab,
+    surfaceStyle: AppSurfaceStyle,
+    hazeState: HazeState,
     onSelectTab: (NavigationTab) -> Unit
 ) {
     val iosColors = LocalIosColors.current
+    val useBlur = surfaceStyle != AppSurfaceStyle.SOLID
+
+    val blurModifier = if (useBlur) {
+        val tintColor = when {
+            surfaceStyle == AppSurfaceStyle.GLASS && iosColors.isDark -> Color(0xFF14161D).copy(alpha = 0.68f)
+            surfaceStyle == AppSurfaceStyle.GLASS -> Color(0xFFFFFFFF).copy(alpha = 0.72f)
+            iosColors.isDark -> Color(0xFF15161A).copy(alpha = 0.78f)
+            else -> Color(0xFFF7F8FB).copy(alpha = 0.82f)
+        }
+        Modifier.hazeEffect(
+            state = hazeState,
+            style = HazeStyle(
+                backgroundColor = iosColors.card,
+                tint = HazeTint(tintColor),
+                blurRadius = if (surfaceStyle == AppSurfaceStyle.GLASS) 24.dp else 18.dp,
+                noiseFactor = 0.03f
+            )
+        )
+    } else {
+        Modifier.background(iosColors.card.copy(alpha = 0.96f))
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.Transparent,
+        shadowElevation = if (useBlur) 0.dp else 4.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(blurModifier)
+                .navigationBarsPadding()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(
+                        if (useBlur && iosColors.isDark) Color.White.copy(alpha = 0.10f)
+                        else iosColors.separator.copy(alpha = 0.5f)
+                    )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NavigationTab.entries.forEach { tab ->
+                    val isSelected = tab == currentTab
+                    val interactionSource = remember { MutableInteractionSource() }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null
+                            ) { onSelectTab(tab) }
+                            .padding(vertical = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 44.dp, height = 24.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) IosBlue.copy(alpha = 0.15f)
+                                    else Color.Transparent
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.title,
+                                tint = if (isSelected) IosBlue else iosColors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = tab.title,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) IosBlue else iosColors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Floating pill navigation bar hovering directly over edge-to-edge scrolling content,
+ * supporting real GPU backdrop blur (via Haze) when Frosted or Glass surface style is enabled,
+ * and an optional context-aware circular quick-add button ("Капсула +").
+ */
+@Composable
+private fun FloatingCapsuleBottomBar(
+    currentTab: NavigationTab,
+    surfaceStyle: AppSurfaceStyle,
+    showQuickAdd: Boolean,
+    hazeState: HazeState,
+    onSelectTab: (NavigationTab) -> Unit,
+    onQuickAdd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val tabs = NavigationTab.entries
     val selectedIndex = tabs.indexOf(currentTab).coerceAtLeast(0)
-    val capsuleShape = RoundedCornerShape(32.dp)
-    val pillShape = RoundedCornerShape(26.dp)
+    val capsuleShape = RoundedCornerShape(28.dp)
+    val innerPillShape = RoundedCornerShape(23.dp)
 
-    val dockFill = if (iosColors.isDark) {
-        Brush.verticalGradient(
-            colors = listOf(Color(0xF02B2B32), Color(0xF519191E))
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(Color(0xF7FFFFFF), Color(0xF2F2F4F8))
+    val useBlur = surfaceStyle != AppSurfaceStyle.SOLID
+    val capsuleBlurStyle = remember(surfaceStyle, isDark, iosColors.card) {
+        val tint = when {
+            surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Color(0xFF191C24).copy(alpha = 0.58f)
+            surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Color(0xFFFFFFFF).copy(alpha = 0.64f)
+            isDark -> Color(0xFF15161B).copy(alpha = 0.72f)
+            else -> Color(0xFFF8F9FC).copy(alpha = 0.78f)
+        }
+        HazeStyle(
+            backgroundColor = if (isDark) Color(0xFF14151A) else Color(0xFFF6F7FA),
+            tint = HazeTint(tint),
+            blurRadius = if (surfaceStyle == AppSurfaceStyle.GLASS) 26.dp else 20.dp,
+            noiseFactor = if (surfaceStyle == AppSurfaceStyle.GLASS) 0.045f else 0.03f
         )
     }
 
-    val dockRim = if (iosColors.isDark) {
-        Brush.verticalGradient(
-            colors = listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f))
+    val capsuleRim = when {
+        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
         )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(Color.White, Color.Black.copy(alpha = 0.10f))
+        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.96f), Color.Black.copy(alpha = 0.08f))
         )
-    }
-
-    val activePillFill = if (iosColors.isDark) {
-        Brush.verticalGradient(
-            colors = listOf(Color.White.copy(alpha = 0.16f), IosBlue.copy(alpha = 0.18f))
+        surfaceStyle == AppSurfaceStyle.FROSTED && isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.04f))
         )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(Color.White, IosBlue.copy(alpha = 0.12f))
+        surfaceStyle == AppSurfaceStyle.FROSTED && !isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.90f), Color.Black.copy(alpha = 0.07f))
         )
-    }
-
-    val activePillRim = if (iosColors.isDark) {
-        Brush.verticalGradient(
-            colors = listOf(Color.White.copy(alpha = 0.30f), IosBlue.copy(alpha = 0.22f))
+        isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.04f))
         )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(Color.White, IosBlue.copy(alpha = 0.20f))
+        else -> Brush.verticalGradient(
+            listOf(Color.Black.copy(alpha = 0.06f), Color.Black.copy(alpha = 0.08f))
         )
     }
 
-    Box(
-        modifier = Modifier
+    val activePillFill = when {
+        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.07f))
+        )
+        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.94f), IosBlue.copy(alpha = 0.10f))
+        )
+        surfaceStyle == AppSurfaceStyle.FROSTED && isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.08f))
+        )
+        surfaceStyle == AppSurfaceStyle.FROSTED && !isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.88f), Color(0xFFEBF2FF).copy(alpha = 0.85f))
+        )
+        isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.10f))
+        )
+        else -> Brush.verticalGradient(
+            listOf(IosBlue.copy(alpha = 0.11f), IosBlue.copy(alpha = 0.11f))
+        )
+    }
+
+    val activePillRim = when {
+        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f))
+        )
+        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Brush.verticalGradient(
+            listOf(Color.White, IosBlue.copy(alpha = 0.16f))
+        )
+        isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)
+        )
+        else -> Brush.verticalGradient(
+            listOf(IosBlue.copy(alpha = 0.14f), IosBlue.copy(alpha = 0.06f))
+        )
+    }
+
+    val topSheenOverlay = if (surfaceStyle == AppSurfaceStyle.GLASS) {
+        Brush.verticalGradient(
+            colors = if (isDark) {
+                listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)
+            } else {
+                listOf(Color.White.copy(alpha = 0.42f), Color.Transparent)
+            }
+        )
+    } else null
+
+    val solidCapsuleBg = if (isDark) Color(0xFF1A1B20) else Color(0xFFFFFFFF)
+    val showFabNow = showQuickAdd && currentTab != NavigationTab.SETTINGS
+
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .background(iosColors.background)
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(62.dp)
+                .weight(1f)
+                .height(56.dp)
                 .shadow(
-                    elevation = if (iosColors.isDark) 18.dp else 12.dp,
+                    elevation = if (isDark) 16.dp else 10.dp,
                     shape = capsuleShape,
-                    ambientColor = Color.Black.copy(alpha = if (iosColors.isDark) 0.55f else 0.16f),
-                    spotColor = Color.Black.copy(alpha = if (iosColors.isDark) 0.65f else 0.18f)
+                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.14f),
+                    spotColor = Color.Black.copy(alpha = if (isDark) 0.60f else 0.16f)
                 )
                 .clip(capsuleShape)
-                .background(dockFill)
-                .border(width = 1.dp, brush = dockRim, shape = capsuleShape)
-                .padding(5.dp)
+                .then(
+                    if (useBlur) Modifier.hazeEffect(state = hazeState, style = capsuleBlurStyle)
+                    else Modifier.background(solidCapsuleBg)
+                )
+                .then(if (topSheenOverlay != null) Modifier.background(topSheenOverlay) else Modifier)
+                .border(
+                    width = if (surfaceStyle == AppSurfaceStyle.GLASS) 0.85.dp else 0.6.dp,
+                    brush = capsuleRim,
+                    shape = capsuleShape
+                )
+                .padding(4.dp)
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val slotWidth = maxWidth / tabs.size
                 val pillOffsetX by animateDpAsState(
                     targetValue = slotWidth * selectedIndex,
                     animationSpec = spring(
-                        dampingRatio = 0.78f,
+                        dampingRatio = 0.80f,
                         stiffness = Spring.StiffnessMediumLow
                     ),
-                    label = "IosDockPillOffset"
+                    label = "CapsulePillOffset"
                 )
 
-                // Sliding translucent active glass pill
+                // Sliding selection pill
                 Box(
                     modifier = Modifier
                         .offset(x = pillOffsetX)
                         .width(slotWidth)
                         .fillMaxHeight()
-                        .clip(pillShape)
+                        .clip(innerPillShape)
                         .background(activePillFill)
-                        .border(width = 0.8.dp, brush = activePillRim, shape = pillShape)
+                        .border(width = 0.6.dp, brush = activePillRim, shape = innerPillShape)
                 )
 
                 Row(
@@ -818,17 +989,17 @@ private fun IosLiquidGlassBottomBar(
                         val isSelected = tab == currentTab
                         val interactionSource = remember { MutableInteractionSource() }
                         val iconScale by animateFloatAsState(
-                            targetValue = if (isSelected) 1.08f else 0.96f,
+                            targetValue = if (isSelected) 1.07f else 0.96f,
                             animationSpec = spring(
-                                dampingRatio = 0.62f,
+                                dampingRatio = 0.65f,
                                 stiffness = Spring.StiffnessMedium
                             ),
-                            label = "IosDockIconScale"
+                            label = "CapsuleIconScale"
                         )
                         val contentColor by animateColorAsState(
                             targetValue = if (isSelected) IosBlue else iosColors.textSecondary,
-                            animationSpec = tween(durationMillis = 180),
-                            label = "IosDockContentColor"
+                            animationSpec = tween(durationMillis = 160),
+                            label = "CapsuleContentColor"
                         )
 
                         Column(
@@ -847,24 +1018,71 @@ private fun IosLiquidGlassBottomBar(
                                 contentDescription = tab.title,
                                 tint = contentColor,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(20.dp)
                                     .graphicsLayer(
                                         scaleX = iconScale,
                                         scaleY = iconScale
                                     )
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(1.5.dp))
                             Text(
                                 text = tab.title,
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = contentColor,
                                 maxLines = 1
                             )
                         }
                     }
                 }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showFabNow,
+            enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.72f)),
+            exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.8f)
+        ) {
+            val fabInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .shadow(
+                        elevation = if (isDark) 16.dp else 10.dp,
+                        shape = CircleShape,
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.14f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.60f else 0.16f)
+                    )
+                    .clip(CircleShape)
+                    .then(
+                        if (useBlur) Modifier.hazeEffect(state = hazeState, style = capsuleBlurStyle)
+                        else Modifier.background(IosBlue)
+                    )
+                    .then(if (topSheenOverlay != null) Modifier.background(topSheenOverlay) else Modifier)
+                    .then(
+                        if (useBlur) {
+                            Modifier.border(
+                                width = if (surfaceStyle == AppSurfaceStyle.GLASS) 0.85.dp else 0.6.dp,
+                                brush = capsuleRim,
+                                shape = CircleShape
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .clickable(
+                        interactionSource = fabInteraction,
+                        indication = null
+                    ) { onQuickAdd() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "Добавить",
+                    tint = if (useBlur) IosBlue else Color.White,
+                    modifier = Modifier.size(25.dp)
+                )
             }
         }
     }

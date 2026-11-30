@@ -65,7 +65,9 @@ import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosOrange
 import com.weekflow.app.core.designsystem.IosRed
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.weekFlowCardSurface
 import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.Activity
@@ -132,18 +134,28 @@ fun TaskItemRow(
 
     val cardSurface = if (iosColors.isDark) Color(0xFF232328) else Color(0xFFFFFFFF)
     val cardBorderColor = if (iosColors.isDark) Color(0xFF383840) else Color(0xFFE5E5EC)
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val taskShape = RoundedCornerShape(14.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(cardSurface)
-            .border(
-                BorderStroke(
-                    width = if (effectiveActionsVisible) 1.2.dp else 0.8.dp,
-                    color = if (effectiveActionsVisible) IosBlue.copy(alpha = 0.7f) else cardBorderColor
-                ),
-                RoundedCornerShape(14.dp)
+            .weekFlowCardSurface(
+                shape = taskShape,
+                solidBackground = cardSurface,
+                solidBorderColor = if (effectiveActionsVisible) null else cardBorderColor,
+                isDark = iosColors.isDark,
+                surfaceStyle = surfaceStyle
+            )
+            .then(
+                if (effectiveActionsVisible) {
+                    Modifier.border(
+                        BorderStroke(width = 1.2.dp, color = IosBlue.copy(alpha = 0.75f)),
+                        taskShape
+                    )
+                } else {
+                    Modifier
+                }
             )
             .combinedClickable(
                 onClick = {

@@ -87,7 +87,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            WeekFlowTheme(themeMode = preferences.themeMode) {
+            WeekFlowTheme(
+                themeMode = preferences.themeMode,
+                surfaceStyle = preferences.surfaceStyle
+            ) {
                 CompositionLocalProvider(
                     LocalAppProfile provides preferences.appProfile
                 ) {

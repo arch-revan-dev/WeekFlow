@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,9 +46,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.localization.LocalAppProfile
 import com.weekflow.app.core.util.ColorParser
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.CardDensity
 import com.weekflow.app.domain.model.ScheduleCardStyle
 import com.weekflow.app.domain.model.SlotWithDetails
@@ -75,6 +78,8 @@ fun LessonSlotCard(
     onStartInteractiveSession: (() -> Unit)? = null
 ) {
     val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val isGlassMode = surfaceStyle == AppSurfaceStyle.GLASS
     val appProfile = LocalAppProfile.current
     val isDark = iosColors.isDark
     val haptic = LocalHapticFeedback.current
@@ -98,7 +103,12 @@ fun LessonSlotCard(
 
     // Density padding
     val verticalPadding = cardDensity.verticalPaddingDp.dp
-    val baseSurface = if (isDark) Color(0xFF222227) else Color(0xFFFFFFFF)
+    val baseSurface = when {
+        isGlassMode && isDark -> Color(0xCC171921)
+        isGlassMode && !isDark -> Color(0xE8FFFFFF)
+        isDark -> Color(0xFF222227)
+        else -> Color(0xFFFFFFFF)
+    }
 
     // Style-specific card background and border
     val cardBackground: Color
@@ -107,37 +117,90 @@ fun LessonSlotCard(
     when (cardStyle) {
         ScheduleCardStyle.OUTLINED -> {
             cardBackground = activityColor
-                .copy(alpha = if (isDark) 0.07f else 0.035f)
+                .copy(alpha = if (isDark) (if (isGlassMode) 0.11f else 0.07f) else (if (isGlassMode) 0.055f else 0.035f))
                 .compositeOver(baseSurface)
-            cardBorder = BorderStroke(
-                width = 1.6.dp,
-                color = activityColor.copy(alpha = if (isDark) 0.85f else 0.78f)
-            )
+            cardBorder = if (isGlassMode) {
+                BorderStroke(
+                    width = 1.2.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            activityColor.copy(alpha = if (isDark) 0.68f else 0.56f),
+                            activityColor.copy(alpha = if (isDark) 0.28f else 0.24f)
+                        )
+                    )
+                )
+            } else {
+                BorderStroke(
+                    width = 1.6.dp,
+                    color = activityColor.copy(alpha = if (isDark) 0.85f else 0.78f)
+                )
+            }
         }
         ScheduleCardStyle.LEFT_ACCENT -> {
             cardBackground = activityColor
-                .copy(alpha = if (isDark) 0.06f else 0.03f)
+                .copy(alpha = if (isDark) (if (isGlassMode) 0.09f else 0.06f) else (if (isGlassMode) 0.045f else 0.03f))
                 .compositeOver(baseSurface)
-            cardBorder = BorderStroke(
-                width = 1.dp,
-                color = activityColor.copy(alpha = if (isDark) 0.28f else 0.20f)
-            )
+            cardBorder = if (isGlassMode) {
+                BorderStroke(
+                    width = 0.8.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isDark) 0.16f else 0.9f),
+                            activityColor.copy(alpha = if (isDark) 0.18f else 0.14f)
+                        )
+                    )
+                )
+            } else {
+                BorderStroke(
+                    width = 1.dp,
+                    color = activityColor.copy(alpha = if (isDark) 0.28f else 0.20f)
+                )
+            }
         }
         ScheduleCardStyle.SOFT_TINT -> {
             cardBackground = activityColor
-                .copy(alpha = if (isDark) 0.18f else 0.10f)
+                .copy(alpha = if (isDark) (if (isGlassMode) 0.20f else 0.18f) else (if (isGlassMode) 0.11f else 0.10f))
                 .compositeOver(baseSurface)
-            cardBorder = BorderStroke(
-                width = 1.dp,
-                color = activityColor.copy(alpha = if (isDark) 0.42f else 0.35f)
-            )
+            cardBorder = if (isGlassMode) {
+                BorderStroke(
+                    width = 0.9.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            activityColor.copy(alpha = if (isDark) 0.48f else 0.36f),
+                            activityColor.copy(alpha = if (isDark) 0.16f else 0.14f)
+                        )
+                    )
+                )
+            } else {
+                BorderStroke(
+                    width = 1.dp,
+                    color = activityColor.copy(alpha = if (isDark) 0.42f else 0.35f)
+                )
+            }
         }
         ScheduleCardStyle.MINIMAL -> {
-            cardBackground = if (isDark) Color(0xFF25252B) else Color(0xFFF8F8FC)
-            cardBorder = BorderStroke(
-                width = 1.dp,
-                color = if (isDark) Color(0xFF3A3A42) else Color(0xFFE2E2EC)
-            )
+            cardBackground = when {
+                isGlassMode && isDark -> Color(0xCC1B1D26)
+                isGlassMode && !isDark -> Color(0xEBFAFBFD)
+                isDark -> Color(0xFF25252B)
+                else -> Color(0xFFF8F8FC)
+            }
+            cardBorder = if (isGlassMode) {
+                BorderStroke(
+                    width = 0.8.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isDark) 0.15f else 0.95f),
+                            if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.06f)
+                        )
+                    )
+                )
+            } else {
+                BorderStroke(
+                    width = 1.dp,
+                    color = if (isDark) Color(0xFF3A3A42) else Color(0xFFE2E2EC)
+                )
+            }
         }
     }
 
@@ -163,6 +226,21 @@ fun LessonSlotCard(
             .fillMaxWidth()
             .clip(cornerShape)
             .background(cardBackground)
+            .then(
+                if (isGlassMode) {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            colors = if (isDark) {
+                                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
+                            } else {
+                                listOf(Color.White.copy(alpha = 0.55f), Color.Transparent)
+                            }
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 if (cardStyle == ScheduleCardStyle.LEFT_ACCENT) {
                     Modifier.drawWithContent {

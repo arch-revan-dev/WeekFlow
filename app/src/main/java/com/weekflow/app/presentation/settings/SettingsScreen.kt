@@ -87,7 +87,10 @@ import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosGreen
 import com.weekflow.app.core.designsystem.IosOrange
 import com.weekflow.app.core.designsystem.IosRed
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
+import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.weekFlowCardSurface
 import com.weekflow.app.core.designsystem.components.IosCalendarDatePickerDialog
 import com.weekflow.app.core.designsystem.components.IosDatePickerButton
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
@@ -100,6 +103,7 @@ import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.data.serialization.ValidationResult
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.AppProfile
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.AppThemeMode
 import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
@@ -257,7 +261,12 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 16.dp + LocalBottomBarOverlayPadding.current
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (undoSnapshot != null) {
@@ -420,17 +429,18 @@ fun SettingsScreen(
                             )
                         }
 
-                        // 4. Bottom Navigation Bar Style Selector
+                        // 4. Navigation Bar Shape Selector (compact, original names)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "Нижняя панель",
+                                text = "Навигация",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = iosColors.textPrimary
                             )
                             val navBarOptions = listOf(
-                                "Классика" to BottomBarStyle.CLASSIC,
-                                "iOS Стекло" to BottomBarStyle.IOS_GLASS
+                                "Полоса" to BottomBarStyle.CLASSIC,
+                                "Капсула" to BottomBarStyle.PILL,
+                                "Капсула +" to BottomBarStyle.PILL_FAB
                             )
                             val selectedNavBarIndex = navBarOptions.indexOfFirst { it.second == uiState.preferences.bottomBarStyle }.coerceAtLeast(0)
                             IosSegmentedControl(
@@ -439,6 +449,30 @@ fun SettingsScreen(
                                 onItemSelected = { index ->
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     viewModel.onBottomBarStyleChanged(navBarOptions[index].second)
+                                }
+                            )
+                        }
+
+                        // 5. Global Surface & Glass Style Selector (independent from navigation bar shape)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Поверхность",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = iosColors.textPrimary
+                            )
+                            val surfaceOptions = listOf(
+                                "Плотная" to AppSurfaceStyle.SOLID,
+                                "Дымка" to AppSurfaceStyle.FROSTED,
+                                "Стекло" to AppSurfaceStyle.GLASS
+                            )
+                            val selectedSurfaceIndex = surfaceOptions.indexOfFirst { it.second == uiState.preferences.surfaceStyle }.coerceAtLeast(0)
+                            IosSegmentedControl(
+                                items = surfaceOptions.map { it.first },
+                                selectedIndex = selectedSurfaceIndex,
+                                onItemSelected = { index ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onSurfaceStyleChanged(surfaceOptions[index].second)
                                 }
                             )
                         }
@@ -1144,6 +1178,8 @@ fun SettingsSection(
     content: @Composable () -> Unit
 ) {
     val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val sectionShape = RoundedCornerShape(14.dp)
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -1156,8 +1192,13 @@ fun SettingsSection(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(iosColors.card)
+                .weekFlowCardSurface(
+                    shape = sectionShape,
+                    solidBackground = iosColors.card,
+                    solidBorderColor = null,
+                    isDark = iosColors.isDark,
+                    surfaceStyle = surfaceStyle
+                )
         ) {
             Column {
                 content()

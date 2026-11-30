@@ -1,6 +1,8 @@
 package com.weekflow.app.core.designsystem
 
 import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -14,10 +16,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.AppThemeMode
 
 @Immutable
@@ -121,9 +129,94 @@ fun iosPrimaryButtonColors(containerColor: Color = IosBlue): ButtonColors {
     )
 }
 
+val LocalAppSurfaceStyle = staticCompositionLocalOf { AppSurfaceStyle.SOLID }
+val LocalBottomBarOverlayPadding = staticCompositionLocalOf { 0.dp }
+
+private val GlassLightIosColors = IosColors(
+    background = Color(0xFFEFF1F6),
+    card = Color(0xEBFFFFFF),
+    cardSecondary = Color(0xBFE6EAF2),
+    textPrimary = IosLightTextPrimary,
+    textSecondary = IosLightTextSecondary,
+    separator = Color(0xFFD5DAE4),
+    accent = IosBlue,
+    isDark = false
+)
+
+private val GlassDarkIosColors = IosColors(
+    background = Color(0xFF07080B),
+    card = Color(0xCC16181E),
+    cardSecondary = Color(0xB821242D),
+    textPrimary = IosDarkTextPrimary,
+    textSecondary = IosDarkTextSecondary,
+    separator = Color(0xFF2B2E38),
+    accent = IosBlue,
+    isDark = true
+)
+
+/**
+ * Applies a calm, unified translucent optical surface with a subtle top-lit sheen and hairline rim
+ * when [surfaceStyle] is [AppSurfaceStyle.GLASS]; falls back to the standard solid card otherwise.
+ */
+fun Modifier.weekFlowCardSurface(
+    shape: Shape,
+    solidBackground: Color,
+    solidBorderColor: Color? = null,
+    isDark: Boolean,
+    surfaceStyle: AppSurfaceStyle
+): Modifier {
+    if (surfaceStyle != AppSurfaceStyle.GLASS) {
+        return this
+            .clip(shape)
+            .background(solidBackground)
+            .then(
+                if (solidBorderColor != null) Modifier.border(0.8.dp, solidBorderColor, shape)
+                else Modifier
+            )
+    }
+
+    val glassFill = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xD920232C),
+                Color(0xC714161C)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xF5FFFFFF),
+                Color(0xDDF4F6FB)
+            )
+        )
+    }
+
+    val hairlineRim = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.04f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.96f),
+                Color.Black.copy(alpha = 0.06f)
+            )
+        )
+    }
+
+    return this
+        .clip(shape)
+        .background(glassFill)
+        .border(width = 0.75.dp, brush = hairlineRim, shape = shape)
+}
+
 @Composable
 fun WeekFlowTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    surfaceStyle: AppSurfaceStyle = AppSurfaceStyle.SOLID,
     content: @Composable () -> Unit
 ) {
     val isDark = when (themeMode) {
@@ -132,7 +225,12 @@ fun WeekFlowTheme(
         AppThemeMode.DARK -> true
     }
 
-    val iosColors = if (isDark) DarkIosColors else LightIosColors
+    val iosColors = when {
+        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> GlassDarkIosColors
+        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> GlassLightIosColors
+        isDark -> DarkIosColors
+        else -> LightIosColors
+    }
     val materialColors = if (isDark) DarkMaterialColorScheme else LightMaterialColorScheme
 
     val view = LocalView.current
@@ -150,7 +248,8 @@ fun WeekFlowTheme(
     }
 
     CompositionLocalProvider(
-        LocalIosColors provides iosColors
+        LocalIosColors provides iosColors,
+        LocalAppSurfaceStyle provides surfaceStyle
     ) {
         MaterialTheme(
             colorScheme = materialColors,

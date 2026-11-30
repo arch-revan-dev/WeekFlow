@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.weekflow.app.domain.model.AppProfile
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.AppThemeMode
 import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
@@ -60,6 +61,7 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
         val SHOW_BREAKS = booleanPreferencesKey("show_breaks")
         val SHOW_PROGRESS_BAR = booleanPreferencesKey("show_progress_bar")
         val BOTTOM_BAR_STYLE = stringPreferencesKey("bottom_bar_style")
+        val SURFACE_STYLE = stringPreferencesKey("surface_style")
         val SCHEDULE_VIEW_MODE = stringPreferencesKey("schedule_view_mode")
         val CALENDAR_VIEW_MODE = stringPreferencesKey("calendar_view_mode")
 
@@ -109,7 +111,12 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
             val showBreaks = preferences[PreferencesKeys.SHOW_BREAKS] ?: true
             val showProgressBar = preferences[PreferencesKeys.SHOW_PROGRESS_BAR] ?: true
             val bottomBarStyleStr = preferences[PreferencesKeys.BOTTOM_BAR_STYLE] ?: BottomBarStyle.CLASSIC.name
-            val bottomBarStyle = try { BottomBarStyle.valueOf(bottomBarStyleStr) } catch (_: Exception) { BottomBarStyle.CLASSIC }
+            val bottomBarStyle = when (bottomBarStyleStr) {
+                "IOS_GLASS" -> BottomBarStyle.PILL
+                else -> try { BottomBarStyle.valueOf(bottomBarStyleStr) } catch (_: Exception) { BottomBarStyle.CLASSIC }
+            }
+            val surfaceStyleStr = preferences[PreferencesKeys.SURFACE_STYLE] ?: AppSurfaceStyle.SOLID.name
+            val surfaceStyle = try { AppSurfaceStyle.valueOf(surfaceStyleStr) } catch (_: Exception) { AppSurfaceStyle.SOLID }
 
             val scheduleViewModeStr = preferences[PreferencesKeys.SCHEDULE_VIEW_MODE] ?: ScheduleViewMode.DAY_LIST.name
             val scheduleViewMode = try { ScheduleViewMode.valueOf(scheduleViewModeStr) } catch (_: Exception) { ScheduleViewMode.DAY_LIST }
@@ -148,6 +155,7 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
                 showBreaks = showBreaks,
                 showProgressBar = showProgressBar,
                 bottomBarStyle = bottomBarStyle,
+                surfaceStyle = surfaceStyle,
                 scheduleViewMode = scheduleViewMode,
                 calendarViewMode = calendarViewMode,
                 notificationsEnabled = notificationsEnabled,
@@ -252,6 +260,12 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
     override suspend fun updateBottomBarStyle(style: BottomBarStyle) {
         appContext.dataStore.edit { preferences ->
             preferences[PreferencesKeys.BOTTOM_BAR_STYLE] = style.name
+        }
+    }
+
+    override suspend fun updateSurfaceStyle(style: AppSurfaceStyle) {
+        appContext.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SURFACE_STYLE] = style.name
         }
     }
 

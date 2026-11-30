@@ -1,6 +1,7 @@
 package com.weekflow.app.domain.repository
 
 import com.weekflow.app.domain.model.AppProfile
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.AppThemeMode
 import com.weekflow.app.domain.model.BottomBarStyle
 import com.weekflow.app.domain.model.CardDensity
@@ -28,6 +29,7 @@ interface PreferencesRepository {
     suspend fun updateShowBreaks(show: Boolean)
     suspend fun updateShowProgressBar(show: Boolean)
     suspend fun updateBottomBarStyle(style: BottomBarStyle)
+    suspend fun updateSurfaceStyle(style: AppSurfaceStyle)
     suspend fun updateScheduleViewMode(mode: ScheduleViewMode)
     suspend fun updateCalendarViewMode(mode: ScheduleViewMode)
 

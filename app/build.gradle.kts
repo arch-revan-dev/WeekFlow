@@ -12,8 +12,8 @@ android {
         applicationId = "com.weekflow.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "4.6.2"
+        versionCode = 21
+        versionName = "4.7.0"
     }
 
     buildTypes {
@@ -110,5 +110,8 @@ dependencies {
   // Koin DI
   implementation(libs.koin.android)
   implementation(libs.koin.androidx.compose)
+
+  // Real-time GPU backdrop blur (Apache 2.0, Android 12+ RenderEffect with safe fallback)
+  implementation(libs.haze)
 }
 
