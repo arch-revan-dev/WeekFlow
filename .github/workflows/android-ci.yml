@@ -8,11 +8,18 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Test & Build APKs
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -29,10 +36,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest --console=plain
 
       - name: Build Debug & Release APKs
-        run: ./gradlew assembleDebug assembleRelease
+        run: ./gradlew assembleDebug assembleRelease --console=plain
 
       - name: Rename APKs for Artifacts
         run: |
@@ -43,6 +50,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: WeekFlow-APKs
+          retention-days: 14
           path: |
             WeekFlow-debug.apk
             WeekFlow-release.apk

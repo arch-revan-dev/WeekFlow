@@ -27,7 +27,7 @@ cd WeekFlow
 
 ## Как помочь проекту
 
-1. **Сообщить об ошибке** — откройте [Bug Report](https://github.com/arch-revan-dev/WeekFlow/issues/new?template=bug_report.yml), укажите версию APK (`v4.6.0` и т.д.), модель устройства / версию Android и шаги воспроизведения.
+1. **Сообщить об ошибке** — откройте [Bug Report](https://github.com/arch-revan-dev/WeekFlow/issues/new?template=bug_report.yml), укажите версию APK (`v4.7.0` и т.д.), модель устройства / версию Android и шаги воспроизведения.
 2. **Предложить функцию** — создайте [Feature Request](https://github.com/arch-revan-dev/WeekFlow/issues/new?template=feature_request.yml).
 3. **Прислать Pull Request**:
    - Сделайте fork репозитория и создайте ветку от `main` (`feat/...` или `fix/...`).
@@ -38,5 +38,6 @@ cd WeekFlow
 
 ---
 
-## Лицензия
+## Кодекс поведения и лицензия
+Участники проекта придерживаются [Кодекса поведения (CODE_OF_CONDUCT.md)](CODE_OF_CONDUCT.md).  
 Отправляя вклад (Contribution), вы соглашаетесь, что ваш код распространяется на условиях [Apache License 2.0](LICENSE) (см. также [NOTICE](NOTICE)).
