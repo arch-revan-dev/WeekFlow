@@ -1,5 +1,6 @@
 package com.weekflow.app.presentation.navigation
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -80,6 +81,7 @@ import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.localization.LocalAppProfile
 import com.weekflow.app.core.notifications.NotificationScheduler
+import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.BottomBarStyle
@@ -217,6 +219,19 @@ fun WeekFlowNavHost(
         }
     }
 
+    fun postponeTaskSmart(task: Task) {
+        tasksViewModel.postponeToNextLesson(task) { targetDate, subjectName ->
+            val dateLabel = DateTimeUtils.formatDateWithDay(targetDate).lowercase()
+            val toastText = if (!subjectName.isNullOrBlank()) {
+                "Перенесено на $dateLabel ($subjectName)"
+            } else {
+                "Перенесено на $dateLabel"
+            }
+            Toast.makeText(context, toastText, Toast.LENGTH_SHORT).show()
+            notifyWidgetUpdate()
+        }
+    }
+
     val bottomBarStyle = scheduleUiState.preferences.bottomBarStyle
     val surfaceStyle = LocalAppSurfaceStyle.current
     val isFloatingCapsule = bottomBarStyle != BottomBarStyle.CLASSIC
@@ -319,6 +334,13 @@ fun WeekFlowNavHost(
                                 returnSheetAfterActivity = null
                                 activeSheet = ActiveSheet.ViewTask(task.id, task)
                             },
+                            onEditTaskDirect = { task ->
+                                returnSheetAfterActivity = null
+                                activeSheet = ActiveSheet.EditTask(task)
+                            },
+                            onPostponeTask = { task ->
+                                postponeTaskSmart(task)
+                            },
                             onAddNewEvent = { dateIso ->
                                 returnSheetAfterActivity = null
                                 activeSheet = ActiveSheet.AddEvent(dateIso)
@@ -360,6 +382,13 @@ fun WeekFlowNavHost(
                             onEditTask = { task ->
                                 returnSheetAfterActivity = null
                                 activeSheet = ActiveSheet.ViewTask(task.id, task)
+                            },
+                            onEditTaskDirect = { task ->
+                                returnSheetAfterActivity = null
+                                activeSheet = ActiveSheet.EditTask(task)
+                            },
+                            onPostponeTask = { task ->
+                                postponeTaskSmart(task)
                             }
                         )
                     }
@@ -559,6 +588,9 @@ fun WeekFlowNavHost(
                             notifyWidgetUpdate()
                         }
                         activeSheet = ActiveSheet.None
+                    },
+                    onPostponeNextLesson = {
+                        postponeTaskSmart(liveTask)
                     },
                     onStartFocusTimer = { title ->
                         activeSheet = ActiveSheet.None

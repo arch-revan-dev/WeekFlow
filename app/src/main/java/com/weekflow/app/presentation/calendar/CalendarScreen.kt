@@ -105,6 +105,8 @@ fun CalendarScreen(
     onEditSlot: (slotId: String, dateIso: String) -> Unit,
     onAddNewTaskForSlot: (activityId: String, slotId: String, referenceDate: LocalDate) -> Unit,
     onEditTask: (Task) -> Unit = {},
+    onEditTaskDirect: ((Task) -> Unit)? = null,
+    onPostponeTask: ((Task) -> Unit)? = null,
     onAddNewEventWithTime: (dateIso: String, startTime: String?, endTime: String?, isAllDay: Boolean) -> Unit = { dateIso, _, _, _ ->
         onAddNewEvent(dateIso)
     },
@@ -422,6 +424,8 @@ fun CalendarScreen(
                         onEditSlot = onEditSlot,
                         onAddNewTaskForSlot = onAddNewTaskForSlot,
                         onEditTask = onEditTask,
+                        onEditTaskDirect = onEditTaskDirect,
+                        onPostponeTask = onPostponeTask,
                         onStartFocusTimer = { focusTimerTitle = it },
                         onStartInteractiveSession = if (appProfile.supportsWorkouts) {
                             { activeSessionSlotId = it }
@@ -472,6 +476,8 @@ private fun CalendarDayListBody(
     onEditSlot: (slotId: String, dateIso: String) -> Unit,
     onAddNewTaskForSlot: (activityId: String, slotId: String, referenceDate: LocalDate) -> Unit,
     onEditTask: (Task) -> Unit,
+    onEditTaskDirect: ((Task) -> Unit)? = null,
+    onPostponeTask: ((Task) -> Unit)? = null,
     onStartFocusTimer: (String) -> Unit,
     onStartInteractiveSession: ((String) -> Unit)?
 ) {
@@ -750,8 +756,12 @@ private fun CalendarDayListBody(
                         linkedActivity = task.linkedActivityId?.let { activityMap[it] },
                         onToggleCompleted = { viewModel.toggleTask(task) },
                         onClick = { onEditTask(task) },
+                        onEditClick = { (onEditTaskDirect ?: onEditTask).invoke(task) },
                         onFocusTimerClick = { onStartFocusTimer(task.title) },
-                        onPostponeTomorrowClick = { viewModel.postponeTaskToTomorrow(task) },
+                        onPostponeTomorrowClick = {
+                            if (onPostponeTask != null) onPostponeTask(task)
+                            else viewModel.postponeTaskToTomorrow(task)
+                        },
                         onDeleteClick = { viewModel.deleteTask(task.id) },
                         onToggleSubtask = { subId -> viewModel.toggleSubtask(task, subId) }
                     )

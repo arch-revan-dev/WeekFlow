@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -71,6 +72,7 @@ import com.weekflow.app.core.designsystem.weekFlowCardSurface
 import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.Activity
+import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.Task
 import com.weekflow.app.domain.model.TaskPriority
 import java.time.LocalDate
@@ -466,140 +468,293 @@ fun TaskItemRow(
                 }
             }
 
-            // Bottom icon-only action bar evenly distributed across full card width on long-press
+            // Bottom unified action bar seamlessly integrated into card on long-press
             AnimatedVisibility(visible = effectiveActionsVisible) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(0.5.dp)
-                            .background(iosColors.separator.copy(alpha = 0.6f))
+                    TaskQuickActionBar(
+                        task = task,
+                        onEditClick = onEditClick,
+                        onCopyClick = onCopyClick,
+                        onFocusTimerClick = onFocusTimerClick,
+                        onPostponeNextLessonClick = onPostponeTomorrowClick,
+                        onDeleteClick = onDeleteClick,
+                        onAfterAction = { setActionsVisible(false) },
+                        showLabels = true
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (onEditClick != null) {
-                            TaskQuickActionIcon(
-                                icon = Icons.Rounded.Edit,
-                                contentDescription = "Изменить",
-                                tint = IosBlue,
-                                backgroundColor = iosColors.cardSecondary,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    setActionsVisible(false)
-                                    onEditClick()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        TaskQuickActionIcon(
-                            icon = Icons.Rounded.ContentCopy,
-                            contentDescription = "Копировать",
-                            tint = iosColors.textPrimary,
-                            backgroundColor = iosColors.cardSecondary,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                setActionsVisible(false)
-                                if (onCopyClick != null) {
-                                    onCopyClick()
-                                } else {
-                                    val text = buildString {
-                                        append(task.title)
-                                        if (!task.note.isNullOrBlank()) {
-                                            append("\n\n")
-                                            append(task.note)
-                                        }
-                                        if (task.subtasks.isNotEmpty()) {
-                                            append("\n\nЧек-лист:\n")
-                                            task.subtasks.forEach { sub ->
-                                                append(if (sub.isDone) "☑ " else "☐ ")
-                                                append(sub.title)
-                                                append("\n")
-                                            }
-                                        }
-                                    }.trim()
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("Задача", text))
-                                    Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (onFocusTimerClick != null && !task.isCompleted) {
-                            TaskQuickActionIcon(
-                                icon = Icons.Rounded.HourglassEmpty,
-                                contentDescription = "Фокус",
-                                tint = IosBlue,
-                                backgroundColor = iosColors.cardSecondary,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    setActionsVisible(false)
-                                    onFocusTimerClick()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (onPostponeTomorrowClick != null && !task.isCompleted) {
-                            TaskQuickActionIcon(
-                                icon = Icons.Rounded.Update,
-                                contentDescription = "Перенести на следующее занятие",
-                                tint = IosBlue,
-                                backgroundColor = iosColors.cardSecondary,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    setActionsVisible(false)
-                                    onPostponeTomorrowClick()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (onDeleteClick != null) {
-                            TaskQuickActionIcon(
-                                icon = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Удалить",
-                                tint = IosRed,
-                                backgroundColor = IosRed.copy(alpha = 0.10f),
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    setActionsVisible(false)
-                                    onDeleteClick()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
                 }
             }
         }
     }
 }
 
+fun copyTaskToClipboard(context: Context, task: Task) {
+    val text = buildString {
+        append(task.title)
+        if (!task.note.isNullOrBlank()) {
+            append("\n\n")
+            append(task.note)
+        }
+        if (task.subtasks.isNotEmpty()) {
+            append("\n\nЧек-лист:\n")
+            task.subtasks.forEach { sub ->
+                append(if (sub.isDone) "☑ " else "☐ ")
+                append(sub.title)
+                append("\n")
+            }
+        }
+    }.trim()
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Задача", text))
+    Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+}
+
 @Composable
-private fun TaskQuickActionIcon(
+fun TaskQuickActionBar(
+    task: Task,
+    onEditClick: (() -> Unit)? = null,
+    onCopyClick: (() -> Unit)? = null,
+    onFocusTimerClick: (() -> Unit)? = null,
+    onPostponeNextLessonClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+    onAfterAction: (() -> Unit)? = null,
+    showLabels: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val isDark = iosColors.isDark
+    val isGlass = surfaceStyle == AppSurfaceStyle.GLASS
+    val dockShape = RoundedCornerShape(14.dp)
+
+    val dockModifier = if (isGlass) {
+        val dockFill = if (isDark) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color(0x66161922),
+                    Color(0x880E1017)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color(0x99EEF2FA),
+                    Color(0xBCE6ECF7)
+                )
+            )
+        }
+        val dockRim = if (isDark) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.11f),
+                    Color.White.copy(alpha = 0.03f)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.90f),
+                    Color.Black.copy(alpha = 0.06f)
+                )
+            )
+        }
+        Modifier
+            .clip(dockShape)
+            .background(dockFill)
+            .border(width = 0.75.dp, brush = dockRim, shape = dockShape)
+    } else {
+        Modifier
+            .clip(dockShape)
+            .background(
+                iosColors.cardSecondary.copy(alpha = if (isDark) 0.58f else 0.72f)
+            )
+            .border(
+                width = 0.75.dp,
+                color = iosColors.separator.copy(alpha = if (isDark) 0.45f else 0.35f),
+                shape = dockShape
+            )
+    }
+
+    val neutralTileBg = when {
+        isGlass && isDark -> Color.White.copy(alpha = 0.06f)
+        isGlass && !isDark -> Color.White.copy(alpha = 0.76f)
+        isDark -> iosColors.card.copy(alpha = 0.72f)
+        else -> Color.White.copy(alpha = 0.88f)
+    }
+    val neutralTileBorder = when {
+        isDark -> Color.White.copy(alpha = 0.07f)
+        else -> Color.Black.copy(alpha = 0.05f)
+    }
+
+    val primaryTileBg = IosBlue.copy(alpha = if (isDark) 0.17f else 0.11f)
+    val primaryTileBorder = IosBlue.copy(alpha = if (isDark) 0.30f else 0.20f)
+
+    val destructiveTileBg = IosRed.copy(alpha = if (isDark) 0.15f else 0.09f)
+    val destructiveTileBorder = IosRed.copy(alpha = if (isDark) 0.28f else 0.18f)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(dockModifier)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (onEditClick != null) {
+            TaskActionTile(
+                icon = Icons.Rounded.Edit,
+                label = "Изменить",
+                contentDescription = "Изменить",
+                iconTint = IosBlue,
+                labelColor = IosBlue,
+                backgroundColor = primaryTileBg,
+                borderColor = primaryTileBorder,
+                showLabel = showLabels,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAfterAction?.invoke()
+                    onEditClick()
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        TaskActionTile(
+            icon = Icons.Rounded.ContentCopy,
+            label = "Копия",
+            contentDescription = "Копировать",
+            iconTint = iosColors.textPrimary,
+            labelColor = iosColors.textSecondary,
+            backgroundColor = neutralTileBg,
+            borderColor = neutralTileBorder,
+            showLabel = showLabels,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onAfterAction?.invoke()
+                if (onCopyClick != null) {
+                    onCopyClick()
+                } else {
+                    copyTaskToClipboard(context, task)
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+
+        if (onFocusTimerClick != null && !task.isCompleted) {
+            TaskActionTile(
+                icon = Icons.Rounded.HourglassEmpty,
+                label = "Фокус",
+                contentDescription = "Фокус",
+                iconTint = IosBlue,
+                labelColor = iosColors.textSecondary,
+                backgroundColor = neutralTileBg,
+                borderColor = neutralTileBorder,
+                showLabel = showLabels,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAfterAction?.invoke()
+                    onFocusTimerClick()
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        if (onPostponeNextLessonClick != null && !task.isCompleted) {
+            TaskActionTile(
+                icon = Icons.Rounded.Update,
+                label = "Перенос",
+                contentDescription = "Перенести на следующее занятие",
+                iconTint = IosBlue,
+                labelColor = iosColors.textSecondary,
+                backgroundColor = neutralTileBg,
+                borderColor = neutralTileBorder,
+                showLabel = showLabels,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onAfterAction?.invoke()
+                    onPostponeNextLessonClick()
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        if (onDeleteClick != null) {
+            TaskActionTile(
+                icon = Icons.Rounded.DeleteOutline,
+                label = "Удалить",
+                contentDescription = "Удалить",
+                iconTint = IosRed,
+                labelColor = IosRed,
+                backgroundColor = destructiveTileBg,
+                borderColor = destructiveTileBorder,
+                showLabel = showLabels,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAfterAction?.invoke()
+                    onDeleteClick()
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaskActionTile(
     icon: ImageVector,
+    label: String,
     contentDescription: String,
-    tint: Color,
+    iconTint: Color,
+    labelColor: Color,
     backgroundColor: Color,
+    borderColor: Color,
+    showLabel: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tileShape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(if (showLabel) 50.dp else 40.dp)
+            .clip(tileShape)
             .background(backgroundColor)
-            .clickable { onClick() },
+            .border(width = 0.75.dp, color = borderColor, shape = tileShape)
+            .clickable { onClick() }
+            .padding(horizontal = 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(20.dp)
-        )
+        if (showLabel) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = label,
+                    fontSize = 10.sp,
+                    lineHeight = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = labelColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = iconTint,
+                modifier = Modifier.size(19.dp)
+            )
+        }
     }
 }

@@ -1,8 +1,5 @@
 package com.weekflow.app.presentation.editors
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,17 +44,13 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -79,11 +72,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -103,6 +96,7 @@ import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosOrange
 import com.weekflow.app.core.designsystem.IosRed
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.components.TaskQuickActionBar
 import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.core.util.TaskAttachmentHelper
@@ -126,6 +120,7 @@ fun TaskDetailSheet(
     onToggleCompleted: () -> Unit,
     onUpdateTask: (Task) -> Unit,
     onDeleteTask: () -> Unit,
+    onPostponeNextLesson: (() -> Unit)? = null,
     onStartFocusTimer: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -187,7 +182,7 @@ fun TaskDetailSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top bar: Status Badge + Compact icon-only action bar (Copy, Edit, Focus, Tomorrow, Delete, Close)
+            // Clean top bar: Status Badge + single sleek Close button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -201,9 +196,14 @@ fun TaskDetailSheet(
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(9.dp))
                         .background(statusColor.copy(alpha = 0.12f))
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                        .border(
+                            width = 0.75.dp,
+                            color = statusColor.copy(alpha = 0.24f),
+                            shape = RoundedCornerShape(9.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.5.dp)
                 ) {
                     Text(
                         text = statusLabel,
@@ -214,88 +214,24 @@ fun TaskDetailSheet(
                     )
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(iosColors.cardSecondary.copy(alpha = if (iosColors.isDark) 0.72f else 0.85f))
+                        .border(
+                            width = 0.75.dp,
+                            color = iosColors.separator.copy(alpha = 0.5f),
+                            shape = CircleShape
+                        )
+                        .clickable { onDismiss() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    TopActionIconButton(
-                        icon = Icons.Rounded.ContentCopy,
-                        contentDescription = "Копировать",
-                        tint = iosColors.textPrimary,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val fullText = buildString {
-                                append(task.title)
-                                if (!task.note.isNullOrBlank()) {
-                                    append("\n\n")
-                                    append(task.note)
-                                }
-                                if (task.subtasks.isNotEmpty()) {
-                                    append("\n\nЧек-лист:\n")
-                                    task.subtasks.forEach { sub ->
-                                        append(if (sub.isDone) "☑ " else "☐ ")
-                                        append(sub.title)
-                                        append("\n")
-                                    }
-                                }
-                            }
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("Задача", fullText.trim()))
-                            Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
-                        }
-                    )
-
-                    TopActionIconButton(
-                        icon = Icons.Rounded.Edit,
-                        contentDescription = "Изменить",
-                        tint = IosBlue,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onEditClick()
-                        }
-                    )
-
-                    if (!task.isCompleted && onStartFocusTimer != null) {
-                        TopActionIconButton(
-                            icon = Icons.Rounded.HourglassEmpty,
-                            contentDescription = "Фокус",
-                            tint = IosBlue,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onStartFocusTimer(task.title)
-                            }
-                        )
-                    }
-
-                    if (!task.isCompleted) {
-                        TopActionIconButton(
-                            icon = Icons.Rounded.Update,
-                            contentDescription = "На завтра",
-                            tint = IosBlue,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val tomorrowIso = LocalDate.now().plusDays(1).toString()
-                                onUpdateTask(task.copy(dueDateIso = tomorrowIso))
-                                Toast.makeText(context, "Перенесено на завтра", Toast.LENGTH_SHORT).show()
-                            }
-                        )
-                    }
-
-                    TopActionIconButton(
-                        icon = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Удалить",
-                        tint = IosRed,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDeleteTask()
-                        }
-                    )
-
-                    TopActionIconButton(
-                        icon = Icons.Rounded.Close,
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = "Закрыть",
                         tint = iosColors.textSecondary,
-                        onClick = onDismiss
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -466,6 +402,28 @@ fun TaskDetailSheet(
                     }
                 }
             }
+
+            // Unified Action Bar matching long-press quick actions (same design & full parity)
+            TaskQuickActionBar(
+                task = task,
+                onEditClick = onEditClick,
+                onFocusTimerClick = if (!task.isCompleted && onStartFocusTimer != null) {
+                    { onStartFocusTimer(task.title) }
+                } else null,
+                onPostponeNextLessonClick = if (!task.isCompleted) {
+                    {
+                        if (onPostponeNextLesson != null) {
+                            onPostponeNextLesson()
+                        } else {
+                            val tomorrowIso = LocalDate.now().plusDays(1).toString()
+                            onUpdateTask(task.copy(dueDateIso = tomorrowIso))
+                            Toast.makeText(context, "Перенесено на завтра", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else null,
+                onDeleteClick = onDeleteTask,
+                showLabels = true
+            )
 
             // Note Section
             if (!task.note.isNullOrBlank()) {
@@ -661,14 +619,32 @@ fun TaskDetailSheet(
                 }
             }
 
-            // Single clean primary bottom CTA
+            // Primary bottom CTA with soft gradient & top-lit sheen
             val primaryColor = if (task.isCompleted) IosOrange else IosBlue
+            val ctaShape = RoundedCornerShape(14.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(primaryColor)
+                    .height(50.dp)
+                    .clip(ctaShape)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                primaryColor,
+                                primaryColor.copy(alpha = 0.88f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.28f),
+                                Color.Transparent
+                            )
+                        ),
+                        shape = ctaShape
+                    )
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onToggleCompleted()
@@ -697,31 +673,6 @@ fun TaskDetailSheet(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TopActionIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
-    val iosColors = LocalIosColors.current
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(iosColors.cardSecondary)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(16.dp)
-        )
     }
 }
 

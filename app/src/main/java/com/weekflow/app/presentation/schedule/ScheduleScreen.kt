@@ -111,6 +111,8 @@ fun ScheduleScreen(
     onAddNewSlotWithPeriod: (dayOfWeek: Int, periodOrder: Int) -> Unit = { day, _ -> onAddNewSlot(day) },
     onAddNewSlotWithTime: (dayOfWeek: Int, startTime: String, endTime: String) -> Unit = { day, _, _ -> onAddNewSlot(day) },
     onEditTask: (Task) -> Unit = {},
+    onEditTaskDirect: ((Task) -> Unit)? = null,
+    onPostponeTask: ((Task) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -809,7 +811,11 @@ fun ScheduleScreen(
                                     onToggleCompleted = { viewModel.toggleTask(task) },
                                     onToggleSubtask = { subtaskId -> viewModel.toggleSubtask(task, subtaskId) },
                                     onClick = { onEditTask(task) },
-                                    onPostponeTomorrowClick = { viewModel.postponeTaskToTomorrow(task) },
+                                    onEditClick = { (onEditTaskDirect ?: onEditTask).invoke(task) },
+                                    onPostponeTomorrowClick = {
+                                        if (onPostponeTask != null) onPostponeTask(task)
+                                        else viewModel.postponeTaskToTomorrow(task)
+                                    },
                                     onDeleteClick = { viewModel.deleteTask(task.id) },
                                     onFocusTimerClick = {
                                         focusTimerTitle = task.title
