@@ -292,6 +292,21 @@ enum class CardDensity(val displayName: String, val verticalPaddingDp: Int) {
     COMFORTABLE("Просторная", 14)
 }
 
+@Serializable
+enum class NotificationLogCategory(
+    val displayName: String,
+    val colorHex: String,
+    val isSystemNotification: Boolean
+) {
+    LESSON("Занятия", "#007AFF", true),
+    EVENT("События", "#5856D6", true),
+    TASK("Задачи", "#34C759", true),
+    REGULAR("Напоминания", "#32ADE6", true),
+    SUMMARY("Сводки", "#AF52DE", true),
+    UPDATE("Обновления", "#10B981", false),
+    USER_CHANGE("Изменения", "#FF9500", false)
+}
+
 /**
  * Formats an integer [n] with the matching Russian plural form ([one], [few], [many]).
  */

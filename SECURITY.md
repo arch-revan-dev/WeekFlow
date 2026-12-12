@@ -1,6 +1,6 @@
 # Security Policy
 
-**WeekFlow** работает полностью локально на устройстве (offline-first), не содержит рекламы, аналитики и не запрашивает разрешение `INTERNET` в [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
+**WeekFlow** работает по принципу offline-first (все пользовательские данные хранятся локально в Room SQLite), не содержит рекламы, аналитики и трекеров. Разрешения `INTERNET` и `REQUEST_INSTALL_PACKAGES` в [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) используются **исключительно** для опциональной проверки и установки обновлений с официального GitHub Releases (с жёстким allowlist HTTPS-доменов GitHub).
 
 ## Поддерживаемые версии / Supported Versions
 

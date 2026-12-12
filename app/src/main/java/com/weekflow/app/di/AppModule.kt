@@ -3,11 +3,14 @@ package com.weekflow.app.di
 import androidx.room.Room
 import com.weekflow.app.data.local.datastore.UserPreferencesRepository
 import com.weekflow.app.data.local.db.WeekFlowDatabase
+import com.weekflow.app.data.repository.NotificationLogRepositoryImpl
 import com.weekflow.app.data.repository.ScheduleRepositoryImpl
+import com.weekflow.app.domain.repository.NotificationLogRepository
 import com.weekflow.app.domain.repository.PreferencesRepository
 import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.core.notifications.NotificationHelper
 import com.weekflow.app.core.notifications.NotificationScheduler
+import com.weekflow.app.core.update.GitHubUpdateManager
 import com.weekflow.app.domain.usecase.CalculateNextLessonDateUseCase
 import com.weekflow.app.domain.usecase.CalculateWeekCycleUseCase
 import com.weekflow.app.domain.usecase.DetectActiveOrRecentActivityUseCase
@@ -37,7 +40,8 @@ val appModule = module {
                 WeekFlowDatabase.MIGRATION_5_6,
                 WeekFlowDatabase.MIGRATION_6_7,
                 WeekFlowDatabase.MIGRATION_7_8,
-                WeekFlowDatabase.MIGRATION_8_9
+                WeekFlowDatabase.MIGRATION_8_9,
+                WeekFlowDatabase.MIGRATION_9_10
             )
             .addCallback(WeekFlowDatabase.DEFAULT_PRESET_CALLBACK)
             .fallbackToDestructiveMigration()
@@ -51,14 +55,17 @@ val appModule = module {
     single { get<WeekFlowDatabase>().eventDao() }
     single { get<WeekFlowDatabase>().taskDao() }
     single { get<WeekFlowDatabase>().vacationDao() }
+    single { get<WeekFlowDatabase>().notificationLogDao() }
 
     // Repositories
     single<PreferencesRepository> { UserPreferencesRepository(androidContext()) }
-    single<ScheduleRepository> { ScheduleRepositoryImpl(get(), androidContext()) }
+    single<NotificationLogRepository> { NotificationLogRepositoryImpl(get(), get()) }
+    single<ScheduleRepository> { ScheduleRepositoryImpl(get(), androidContext(), get()) }
 
-    // Notifications
-    single { NotificationHelper(androidContext()) }
+    // Notifications & Auto-Update
+    single { NotificationHelper(androidContext(), get()) }
     single { NotificationScheduler(androidContext(), get(), get(), get()) }
+    single { GitHubUpdateManager(androidContext(), get(), get()) }
 
     // Use Cases
     single { CalculateWeekCycleUseCase() }

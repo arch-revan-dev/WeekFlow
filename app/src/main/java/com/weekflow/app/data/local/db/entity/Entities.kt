@@ -10,6 +10,8 @@ import com.weekflow.app.domain.model.ActivityCategory
 import com.weekflow.app.domain.model.AppProfile
 import com.weekflow.app.domain.model.CalendarEvent
 import com.weekflow.app.domain.model.EventRepeatType
+import com.weekflow.app.domain.model.NotificationLogCategory
+import com.weekflow.app.domain.model.NotificationLogEntry
 import com.weekflow.app.domain.model.SchedulePreset
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.SubtaskItem
@@ -441,6 +443,51 @@ data class VacationEntity(
             title = domain.title,
             startDateIso = domain.startDateIso,
             endDateIso = domain.endDateIso
+        )
+    }
+}
+
+@Entity(
+    tableName = "notification_logs",
+    indices = [
+        Index("timestampMillis"),
+        Index("category"),
+        Index("isRead")
+    ]
+)
+data class NotificationLogEntity(
+    @PrimaryKey
+    val id: String,
+    val category: String,
+    val title: String,
+    val body: String,
+    val timestampMillis: Long,
+    val isRead: Boolean = false,
+    val actionPayload: String? = null
+) {
+    fun toDomain(): NotificationLogEntry = NotificationLogEntry(
+        id = id,
+        category = try {
+            NotificationLogCategory.valueOf(category)
+        } catch (_: Exception) {
+            NotificationLogCategory.USER_CHANGE
+        },
+        title = title,
+        body = body,
+        timestampMillis = timestampMillis,
+        isRead = isRead,
+        actionPayload = actionPayload
+    )
+
+    companion object {
+        fun fromDomain(domain: NotificationLogEntry): NotificationLogEntity = NotificationLogEntity(
+            id = domain.id,
+            category = domain.category.name,
+            title = domain.title,
+            body = domain.body,
+            timestampMillis = domain.timestampMillis,
+            isRead = domain.isRead,
+            actionPayload = domain.actionPayload
         )
     }
 }

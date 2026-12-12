@@ -383,6 +383,17 @@ enum class AppSurfaceStyle {
 }
 
 @Serializable
+data class NotificationLogEntry(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val category: NotificationLogCategory,
+    val title: String,
+    val body: String,
+    val timestampMillis: Long = System.currentTimeMillis(),
+    val isRead: Boolean = false,
+    val actionPayload: String? = null
+)
+
+@Serializable
 data class UserPreferences(
     val appProfile: AppProfile = AppProfile.STUDY,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -412,7 +423,19 @@ data class UserPreferences(
     val showAllPresetsTasks: Boolean = false,
     val focusSessionsCompleted: Int = 0,
     val focusMinutesTotal: Int = 0,
-    val regularReminders: List<RegularReminder> = emptyList()
+    val regularReminders: List<RegularReminder> = emptyList(),
+    // GitHub Auto-Update settings
+    val autoUpdateEnabled: Boolean = true,
+    val updateCheckIntervalHours: Int = 12,
+    val notifyOnUpdateAvailable: Boolean = true,
+    val lastUpdateCheckMillis: Long = 0L,
+    val skippedUpdateVersion: String? = null,
+    // Notification & Activity Log settings
+    val notificationLogEnabled: Boolean = true,
+    val logSystemNotifications: Boolean = true,
+    val logUserChanges: Boolean = true,
+    val logUpdateNotifications: Boolean = true,
+    val notificationLogRetentionDays: Int = 30
 ) {
     fun parseSemesterStartDate(): LocalDate = try {
         LocalDate.parse(semesterStartDateIso)

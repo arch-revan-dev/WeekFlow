@@ -13,7 +13,7 @@
 [![Android API](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-34C759?logo=android&logoColor=white)](https://github.com/arch-revan-dev/WeekFlow/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-5856D6)](LICENSE)
-[![Offline First](https://img.shields.io/badge/Privacy-100%25%20Offline%20%E2%80%A2%20No%20Trackers-10B981)](#-приватность-и-разрешения)
+[![Offline First](https://img.shields.io/badge/Privacy-Offline--First%20%E2%80%A2%20No%20Trackers-10B981)](#-приватность-и-разрешения)
 
 <br/>
 
@@ -31,7 +31,7 @@
 
 **WeekFlow** объединяет наглядную сетку расписания, гибкий задачник с чек-листами и приоритетами, календарь повторяющихся событий и фокус-таймер в одном быстром нативном Android-приложении на **Jetpack Compose** и **Room**.
 
-> **English TL;DR:** WeekFlow is a privacy-respecting, completely offline Android planner combining a customizable weekly timetable (Day / Table / Grid views, biweekly cycle, preset profiles, per-subject grades), a smart task & homework manager (auto-linking to the next class date, checklists, attachments with in-app viewer & clipboard copy), a recurring calendar, focus/workout timers, customizable navigation & glassmorphism surfaces (`Haze`), exact-alarm reminders, and Jetpack Glance home-screen widgets.
+> **English TL;DR:** WeekFlow is a privacy-respecting, offline-first Android planner combining a customizable weekly timetable (Day / Table / Grid views, biweekly cycle, preset profiles, per-subject grades), a smart task & homework manager (auto-linking to the next class date, checklists, attachments with in-app viewer & clipboard copy), a recurring calendar, focus/workout timers, customizable navigation & glassmorphism surfaces (`Haze`), exact-alarm reminders, a configurable notification & user-activity log center, optional GitHub Releases auto-updates with micro-changelog, and Jetpack Glance home-screen widgets.
 
 ---
 
@@ -70,6 +70,8 @@
 - **Фокус-таймер и режим тренировок** — поддержка подходов и интервалов отдыха для учебных и спортивных пресетов.
 - **Регулярные напоминания** — плавный барабан выбора интервала (минуты/часы) или точного времени, расписание по дням недели и активному окну часов.
 - **Точные уведомления** — срабатывание до начала пары/события через `AlarmManager` + утренние и вечерние сводки.
+- **Центр уведомлений и журнал изменений** — единая история всех отправленных уведомлений и действий пользователя с фильтрами, отметкой прочтения и гибкими настройками хранения (`7 / 30 / 90 дней / Всегда`).
+- **Автообновления с GitHub Releases** — опциональная автоматическая проверка новых релизов с уведомлением, микро-ченжлогом и прямой загрузкой/установкой APK из приложения (с белым списком доменов GitHub).
 
 ### 📲 Виджеты рабочего стола
 - **Два виджета на Jetpack Glance** — ближайшие занятия и актуальные задачи на сегодня с кнопкой принудительного обновления.
@@ -132,7 +134,7 @@ app/src/main/java/com/weekflow/app/
 
 WeekFlow спроектирован по принципу **privacy-by-design** и готов к независимым аудитам и открытым каталогам:
 
-- **Отсутствует разрешение `INTERNET`** — приложение физически не может отправлять данные в сеть.
+- **Offline-first, без телеметрии и облаков** — все расписания, задачи и журнал хранятся исключительно локально в Room SQLite. Разрешение `INTERNET` используется **только** для опциональной проверки и загрузки новых релизов с официального `api.github.com` / `github.com` (полностью отключается в Настройках → Обновления).
 - **Нет трекеров, рекламы и закрытых SDK** — в проекте нет Firebase, Analytics, Crashlytics или рекламных модулей (полный список зависимостей открыт в [`gradle/libs.versions.toml`](gradle/libs.versions.toml)).
 - Все данные хранятся локально в базе Room SQLite на устройстве и доступны для ручного экспорта в JSON.
 
@@ -140,7 +142,9 @@ WeekFlow спроектирован по принципу **privacy-by-design** 
 
 | Разрешение | Назначение |
 | :--- | :--- |
-| `POST_NOTIFICATIONS` | Показ локальных уведомлений о парах, событиях, задачах и регулярных напоминаниях (Android 13+). |
+| `INTERNET` | Опциональная проверка новых версий и скачивание APK с официального GitHub Releases (`api.github.com` / `github.com` / `*.githubusercontent.com`). Пользовательские данные никогда не отправляются в сеть. |
+| `REQUEST_INSTALL_PACKAGES` | Запуск системного установщика Android после скачивания нового APK-обновления через встроенный центр обновлений. |
+| `POST_NOTIFICATIONS` | Показ локальных уведомлений о парах, событиях, задачах, регулярных напоминаниях и доступных обновлениях (Android 13+). |
 | `SCHEDULE_EXACT_ALARM` | Планирование точных локальных будильников напоминаний через `AlarmManager`. |
 | `USE_EXACT_ALARM` | Гарантированная доставка напоминаний расписания и календаря точно по времени. |
 | `RECEIVE_BOOT_COMPLETED` | Автоматическое восстановление запланированных уведомлений и виджетов после перезагрузки телефона. |

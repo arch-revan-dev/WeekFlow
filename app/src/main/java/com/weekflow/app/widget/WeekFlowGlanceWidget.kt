@@ -101,7 +101,8 @@ class WeekFlowGlanceWidget : GlanceAppWidget() {
                         WeekFlowDatabase.MIGRATION_5_6,
                         WeekFlowDatabase.MIGRATION_6_7,
                         WeekFlowDatabase.MIGRATION_7_8,
-                        WeekFlowDatabase.MIGRATION_8_9
+                        WeekFlowDatabase.MIGRATION_8_9,
+                        WeekFlowDatabase.MIGRATION_9_10
                     )
                     .addCallback(WeekFlowDatabase.DEFAULT_PRESET_CALLBACK)
                     .fallbackToDestructiveMigration()

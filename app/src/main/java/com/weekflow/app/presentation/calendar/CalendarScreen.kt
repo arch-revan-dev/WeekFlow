@@ -72,10 +72,12 @@ import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosRed
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.components.AppNoticeBanner
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
 import com.weekflow.app.core.designsystem.components.LessonSlotCard
 import com.weekflow.app.core.designsystem.components.TaskItemRow
+import com.weekflow.app.core.designsystem.components.TodayPillChip
 import com.weekflow.app.core.designsystem.components.WeekStripHeader
 import com.weekflow.app.core.designsystem.components.WorkoutPlayerSheet
 import com.weekflow.app.core.localization.LocalAppProfile
@@ -347,7 +349,7 @@ fun CalendarScreen(
                         color = iosColors.textSecondary
                     )
                     if (showTodayPill) {
-                        TodayPillButton(
+                        TodayPillChip(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 viewModel.goToToday()
@@ -619,7 +621,7 @@ private fun CalendarDayListBody(
             }
 
             if (showTodayPill) {
-                TodayPillButton(
+                TodayPillChip(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         viewModel.goToToday()
@@ -640,28 +642,12 @@ private fun CalendarDayListBody(
         ) {
             if (daySchedule != null && daySchedule.holidayOrVacationTitle != null) {
                 item(key = "holiday_summary") {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(IosRed.copy(alpha = 0.1f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Celebration,
-                            contentDescription = null,
-                            tint = IosRed,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = daySchedule.holidayOrVacationTitle,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = IosRed
-                        )
-                    }
+                    AppNoticeBanner(
+                        icon = Icons.Rounded.Celebration,
+                        title = daySchedule.holidayOrVacationTitle,
+                        subtitle = "Выходной или каникулы — занятия по расписанию пропущены",
+                        accentColor = IosRed
+                    )
                 }
             }
 
@@ -788,28 +774,6 @@ private fun CalendarDayListBody(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TodayPillButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(IosBlue.copy(alpha = 0.14f))
-            .border(BorderStroke(0.8.dp, IosBlue.copy(alpha = 0.35f)), RoundedCornerShape(10.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = "Сегодня",
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = IosBlue
-        )
     }
 }
 

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CalendarViewWeek
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -75,12 +76,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
+import com.weekflow.app.core.designsystem.IosGreen
 import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.components.AppNoticeBanner
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.localization.LocalAppProfile
+import com.weekflow.app.core.notifications.NotificationHelper
 import com.weekflow.app.core.notifications.NotificationScheduler
+import com.weekflow.app.core.update.AppUpdateState
+import com.weekflow.app.core.update.GitHubUpdateManager
 import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.AppSurfaceStyle
@@ -94,13 +100,17 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.Task
+import com.weekflow.app.domain.repository.NotificationLogRepository
+import com.weekflow.app.domain.repository.PreferencesRepository
 import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.domain.usecase.CalculateNextLessonDateUseCase
 import com.weekflow.app.domain.usecase.DetectActiveOrRecentActivityUseCase
 import com.weekflow.app.presentation.calendar.CalendarScreen
 import com.weekflow.app.presentation.calendar.CalendarViewModel
 import com.weekflow.app.presentation.editors.ActivityEditorSheet
+import com.weekflow.app.presentation.editors.AppUpdateSheet
 import com.weekflow.app.presentation.editors.EventEditorSheet
+import com.weekflow.app.presentation.editors.NotificationCenterSheet
 import com.weekflow.app.presentation.editors.SlotEditorSheet
 import com.weekflow.app.presentation.editors.TaskDetailSheet
 import com.weekflow.app.presentation.editors.TaskEditorSheet
@@ -173,18 +183,30 @@ fun WeekFlowNavHost(
     val settingsViewModel: SettingsViewModel = koinViewModel()
 
     val scheduleRepository: ScheduleRepository = koinInject()
+    val preferencesRepository: PreferencesRepository = koinInject()
+    val notificationLogRepository: NotificationLogRepository = koinInject()
+    val gitHubUpdateManager: GitHubUpdateManager = koinInject()
     val notificationScheduler: NotificationScheduler = koinInject()
     val calculateNextLessonDateUseCase: CalculateNextLessonDateUseCase = koinInject()
     val detectActiveOrRecentActivityUseCase: DetectActiveOrRecentActivityUseCase = koinInject()
 
     val scheduleUiState by scheduleViewModel.uiState.collectAsState()
     val tasksUiState by tasksViewModel.uiState.collectAsState()
+    val updateState by gitHubUpdateManager.state.collectAsState()
+    val notificationLogs by notificationLogRepository.getAllLogs().collectAsState(initial = emptyList())
+    val unreadNotificationsCount by notificationLogRepository.getUnreadCount().collectAsState(initial = 0)
     val activeAppProfile = scheduleUiState.activePreset.appProfile
 
     var currentTab by remember { mutableStateOf(NavigationTab.SCHEDULE) }
     var activeSheet by remember { mutableStateOf<ActiveSheet>(ActiveSheet.None) }
     var returnSheetAfterActivity by remember { mutableStateOf<ActiveSheet?>(null) }
     var navFocusTimerTitle by remember { mutableStateOf<String?>(null) }
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    var showNotificationCenter by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        gitHubUpdateManager.checkIfDue()
+    }
 
     LaunchedEffect(
         scheduleUiState.activePreset.id,
@@ -199,14 +221,23 @@ fun WeekFlowNavHost(
     }
 
     LaunchedEffect(initialAction) {
-        if (initialAction == "com.weekflow.app.ACTION_ADD_TASK") {
-            currentTab = NavigationTab.TASKS
-            activeSheet = ActiveSheet.AddTask(
-                activityId = null,
-                slotId = null,
-                date = LocalDate.now()
-            )
-            onActionHandled()
+        when (initialAction) {
+            "com.weekflow.app.ACTION_ADD_TASK" -> {
+                currentTab = NavigationTab.TASKS
+                activeSheet = ActiveSheet.AddTask(
+                    activityId = null,
+                    slotId = null,
+                    date = LocalDate.now()
+                )
+                onActionHandled()
+            }
+            NotificationHelper.ACTION_OPEN_UPDATE -> {
+                showUpdateSheet = true
+                if (updateState is AppUpdateState.Idle) {
+                    gitHubUpdateManager.checkForUpdates(manual = true)
+                }
+                onActionHandled()
+            }
         }
     }
 
@@ -348,7 +379,9 @@ fun WeekFlowNavHost(
                             onEditEvent = { event ->
                                 returnSheetAfterActivity = null
                                 activeSheet = ActiveSheet.EditEvent(event)
-                            }
+                            },
+                            unreadNotificationsCount = unreadNotificationsCount,
+                            onOpenNotificationCenter = { showNotificationCenter = true }
                         )
                     }
                     NavigationTab.CALENDAR -> {
@@ -406,7 +439,9 @@ fun WeekFlowNavHost(
                             onEditTask = { task ->
                                 returnSheetAfterActivity = null
                                 activeSheet = ActiveSheet.EditTask(task)
-                            }
+                            },
+                            unreadNotificationsCount = unreadNotificationsCount,
+                            onOpenNotificationCenter = { showNotificationCenter = true }
                         )
                     }
                     NavigationTab.SETTINGS -> {
@@ -419,12 +454,55 @@ fun WeekFlowNavHost(
                             onEditActivity = { actId ->
                                 returnSheetAfterActivity = null
                                 activeSheet = ActiveSheet.EditActivity(actId)
+                            },
+                            unreadNotificationsCount = unreadNotificationsCount,
+                            updateState = updateState,
+                            onOpenNotificationCenter = { showNotificationCenter = true },
+                            onOpenUpdateSheet = {
+                                showUpdateSheet = true
+                                if (updateState is AppUpdateState.Idle ||
+                                    updateState is AppUpdateState.UpToDate ||
+                                    updateState is AppUpdateState.Error
+                                ) {
+                                    gitHubUpdateManager.checkForUpdates(manual = true)
+                                }
                             }
                         )
                     }
                 }
             }
             } // end hazeSource content Box
+
+            val availableUpdate = (updateState as? AppUpdateState.Available)
+                ?.takeIf { !it.bannerDismissed && !showUpdateSheet }
+
+            AnimatedVisibility(
+                visible = availableUpdate != null,
+                enter = fadeIn() + scaleIn(initialScale = 0.96f),
+                exit = fadeOut() + scaleOut(targetScale = 0.96f),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = if (isFloatingCapsule) 84.dp + navBarBottomInset else 12.dp
+                    )
+            ) {
+                availableUpdate?.let { avail ->
+                    val highlight = avail.info.microChangelog.firstOrNull()
+                        ?: "Доступна новая версия с улучшениями"
+                    AppNoticeBanner(
+                        icon = Icons.Rounded.SystemUpdate,
+                        title = "Доступно обновление ${avail.info.tagName}",
+                        subtitle = highlight,
+                        accentColor = IosGreen,
+                        actionLabel = "Что нового",
+                        onActionClick = { showUpdateSheet = true },
+                        onClick = { showUpdateSheet = true },
+                        onDismissClick = { gitHubUpdateManager.dismissBanner() }
+                    )
+                }
+            }
 
             if (isFloatingCapsule) {
                 FloatingCapsuleBottomBar(
@@ -741,6 +819,65 @@ fun WeekFlowNavHost(
                 onSessionCompleted = { mins ->
                     tasksViewModel.recordFocusSession(mins)
                 }
+            )
+        }
+
+        if (showUpdateSheet) {
+            AppUpdateSheet(
+                updateState = updateState,
+                currentVersion = gitHubUpdateManager.currentVersionName,
+                onCheckNow = { gitHubUpdateManager.checkForUpdates(manual = true) },
+                onDownloadAndInstall = { info -> gitHubUpdateManager.downloadAndInstall(info) },
+                onRetryInstall = { gitHubUpdateManager.retryInstallIfReady() },
+                onOpenInstallPermission = { gitHubUpdateManager.openInstallPermissionSettings() },
+                onOpenReleasePage = { url -> gitHubUpdateManager.openReleaseInBrowser(url) },
+                onSkipVersion = { version ->
+                    gitHubUpdateManager.skipVersion(version)
+                    showUpdateSheet = false
+                },
+                onDismiss = { showUpdateSheet = false }
+            )
+        }
+
+        if (showNotificationCenter) {
+            NotificationCenterSheet(
+                logs = notificationLogs,
+                preferences = scheduleUiState.preferences,
+                onMarkRead = { id ->
+                    scope.launch { notificationLogRepository.markRead(id) }
+                },
+                onMarkAllRead = {
+                    scope.launch { notificationLogRepository.markAllRead() }
+                },
+                onDeleteEntry = { id ->
+                    scope.launch { notificationLogRepository.deleteById(id) }
+                },
+                onClearAll = {
+                    scope.launch { notificationLogRepository.clearAll() }
+                },
+                onOpenUpdateSheet = {
+                    showNotificationCenter = false
+                    showUpdateSheet = true
+                    if (updateState is AppUpdateState.Idle) {
+                        gitHubUpdateManager.checkForUpdates(manual = true)
+                    }
+                },
+                onToggleLogEnabled = { enabled ->
+                    scope.launch { preferencesRepository.updateNotificationLogEnabled(enabled) }
+                },
+                onToggleLogSystem = { enabled ->
+                    scope.launch { preferencesRepository.updateLogSystemNotifications(enabled) }
+                },
+                onToggleLogUserChanges = { enabled ->
+                    scope.launch { preferencesRepository.updateLogUserChanges(enabled) }
+                },
+                onToggleLogUpdates = { enabled ->
+                    scope.launch { preferencesRepository.updateLogUpdateNotifications(enabled) }
+                },
+                onChangeRetentionDays = { days ->
+                    scope.launch { preferencesRepository.updateNotificationLogRetentionDays(days) }
+                },
+                onDismiss = { showNotificationCenter = false }
             )
         }
     }

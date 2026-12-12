@@ -77,6 +77,18 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
         val FOCUS_SESSIONS_COMPLETED = intPreferencesKey("focus_sessions_completed")
         val FOCUS_MINUTES_TOTAL = intPreferencesKey("focus_minutes_total")
         val REGULAR_REMINDERS_JSON = stringPreferencesKey("regular_reminders_json")
+
+        val AUTO_UPDATE_ENABLED = booleanPreferencesKey("auto_update_enabled")
+        val UPDATE_CHECK_INTERVAL_HOURS = intPreferencesKey("update_check_interval_hours")
+        val NOTIFY_ON_UPDATE_AVAILABLE = booleanPreferencesKey("notify_on_update_available")
+        val LAST_UPDATE_CHECK_MILLIS = androidx.datastore.preferences.core.longPreferencesKey("last_update_check_millis")
+        val SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")
+
+        val NOTIFICATION_LOG_ENABLED = booleanPreferencesKey("notification_log_enabled")
+        val LOG_SYSTEM_NOTIFICATIONS = booleanPreferencesKey("log_system_notifications")
+        val LOG_USER_CHANGES = booleanPreferencesKey("log_user_changes")
+        val LOG_UPDATE_NOTIFICATIONS = booleanPreferencesKey("log_update_notifications")
+        val NOTIFICATION_LOG_RETENTION_DAYS = intPreferencesKey("notification_log_retention_days")
     }
 
     override val userPreferences: Flow<UserPreferences> = appContext.dataStore.data
@@ -169,7 +181,17 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
                 showAllPresetsTasks = showAllPresetsTasks,
                 focusSessionsCompleted = focusSessionsCompleted,
                 focusMinutesTotal = focusMinutesTotal,
-                regularReminders = regularReminders
+                regularReminders = regularReminders,
+                autoUpdateEnabled = preferences[PreferencesKeys.AUTO_UPDATE_ENABLED] ?: true,
+                updateCheckIntervalHours = preferences[PreferencesKeys.UPDATE_CHECK_INTERVAL_HOURS] ?: 12,
+                notifyOnUpdateAvailable = preferences[PreferencesKeys.NOTIFY_ON_UPDATE_AVAILABLE] ?: true,
+                lastUpdateCheckMillis = preferences[PreferencesKeys.LAST_UPDATE_CHECK_MILLIS] ?: 0L,
+                skippedUpdateVersion = preferences[PreferencesKeys.SKIPPED_UPDATE_VERSION]?.takeIf { it.isNotBlank() },
+                notificationLogEnabled = preferences[PreferencesKeys.NOTIFICATION_LOG_ENABLED] ?: true,
+                logSystemNotifications = preferences[PreferencesKeys.LOG_SYSTEM_NOTIFICATIONS] ?: true,
+                logUserChanges = preferences[PreferencesKeys.LOG_USER_CHANGES] ?: true,
+                logUpdateNotifications = preferences[PreferencesKeys.LOG_UPDATE_NOTIFICATIONS] ?: true,
+                notificationLogRetentionDays = preferences[PreferencesKeys.NOTIFICATION_LOG_RETENTION_DAYS] ?: 30
             )
         }
 
@@ -352,5 +374,48 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
             preferences[PreferencesKeys.REGULAR_REMINDERS_JSON] =
                 try { reminderJsonParser.encodeToString(reminders) } catch (_: Exception) { "[]" }
         }
+    }
+
+    override suspend fun updateAutoUpdateEnabled(enabled: Boolean) {
+        appContext.dataStore.edit { it[PreferencesKeys.AUTO_UPDATE_ENABLED] = enabled }
+    }
+
+    override suspend fun updateUpdateCheckIntervalHours(hours: Int) {
+        appContext.dataStore.edit { it[PreferencesKeys.UPDATE_CHECK_INTERVAL_HOURS] = hours.coerceIn(0, 720) }
+    }
+
+    override suspend fun updateNotifyOnUpdateAvailable(enabled: Boolean) {
+        appContext.dataStore.edit { it[PreferencesKeys.NOTIFY_ON_UPDATE_AVAILABLE] = enabled }
+    }
+
+    override suspend fun updateLastUpdateCheckMillis(timestampMillis: Long) {
+        appContext.dataStore.edit { it[PreferencesKeys.LAST_UPDATE_CHECK_MILLIS] = timestampMillis }
+    }
+
+    override suspend fun updateSkippedUpdateVersion(version: String?) {
+        appContext.dataStore.edit { prefs ->
+            if (version.isNullOrBlank()) prefs.remove(PreferencesKeys.SKIPPED_UPDATE_VERSION)
+            else prefs[PreferencesKeys.SKIPPED_UPDATE_VERSION] = version
+        }
+    }
+
+    override suspend fun updateNotificationLogEnabled(enabled: Boolean) {
+        appContext.dataStore.edit { it[PreferencesKeys.NOTIFICATION_LOG_ENABLED] = enabled }
+    }
+
+    override suspend fun updateLogSystemNotifications(enabled: Boolean) {
+        appContext.dataStore.edit { it[PreferencesKeys.LOG_SYSTEM_NOTIFICATIONS] = enabled }
+    }
+
+    override suspend fun updateLogUserChanges(enabled: Boolean) {
+        appContext.dataStore.edit { it[PreferencesKeys.LOG_USER_CHANGES] = enabled }
+    }
+
+    override suspend fun updateLogUpdateNotifications(enabled: Boolean) {
+        appContext.dataStore.edit { it[PreferencesKeys.LOG_UPDATE_NOTIFICATIONS] = enabled }
+    }
+
+    override suspend fun updateNotificationLogRetentionDays(days: Int) {
+        appContext.dataStore.edit { it[PreferencesKeys.NOTIFICATION_LOG_RETENTION_DAYS] = days.coerceAtLeast(0) }
     }
 }

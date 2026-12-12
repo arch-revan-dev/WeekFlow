@@ -41,9 +41,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,8 +83,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.weekflow.app.BuildConfig
 import com.weekflow.app.core.notifications.NotificationHelper
 import com.weekflow.app.core.notifications.NotificationScheduler
+import com.weekflow.app.core.update.AppUpdateState
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosGreen
 import com.weekflow.app.core.designsystem.IosOrange
@@ -91,6 +95,7 @@ import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.weekFlowCardSurface
+import com.weekflow.app.core.designsystem.components.AppNoticeBanner
 import com.weekflow.app.core.designsystem.components.IosCalendarDatePickerDialog
 import com.weekflow.app.core.designsystem.components.IosDatePickerButton
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
@@ -123,6 +128,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onAddNewActivity: () -> Unit,
     onEditActivity: (activityId: String) -> Unit,
+    unreadNotificationsCount: Int = 0,
+    updateState: AppUpdateState = AppUpdateState.Idle,
+    onOpenNotificationCenter: (() -> Unit)? = null,
+    onOpenUpdateSheet: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -505,34 +514,14 @@ fun SettingsScreen(
                     if (uiState.preferences.notificationsEnabled) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
                             SettingsDivider()
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(IosOrange.copy(alpha = 0.09f))
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.WarningAmber,
-                                        contentDescription = null,
-                                        tint = IosOrange,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Нет разрешения на уведомления",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = iosColors.textPrimary
-                                    )
-                                }
-                                TextButton(
-                                    onClick = {
+                            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                AppNoticeBanner(
+                                    icon = Icons.Rounded.WarningAmber,
+                                    title = "Нет разрешения на уведомления",
+                                    subtitle = "Разрешите показ уведомлений, чтобы вовремя получать напоминания",
+                                    accentColor = IosOrange,
+                                    actionLabel = "Разрешить",
+                                    onActionClick = {
                                         if (NotificationScheduler.shouldOpenNotificationSettingsInsteadOfPrompt(context)) {
                                             NotificationScheduler.openAppNotificationSettings(context)
                                         } else {
@@ -541,42 +530,20 @@ fun SettingsScreen(
                                             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                         }
                                     }
-                                ) {
-                                    Text("Разрешить", fontWeight = FontWeight.SemiBold, color = IosBlue)
-                                }
+                                )
                             }
                         }
 
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !canScheduleExact) {
                             SettingsDivider()
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(IosOrange.copy(alpha = 0.09f))
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.WarningAmber,
-                                        contentDescription = null,
-                                        tint = IosOrange,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Нет разрешения на точные будильники",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = iosColors.textPrimary
-                                    )
-                                }
-                                TextButton(
-                                    onClick = {
+                            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                AppNoticeBanner(
+                                    icon = Icons.Rounded.WarningAmber,
+                                    title = "Нет разрешения на точные будильники",
+                                    subtitle = "Без него Android может задерживать напоминания о занятиях",
+                                    accentColor = IosOrange,
+                                    actionLabel = "Разрешить",
+                                    onActionClick = {
                                         try {
                                             val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
                                                 data = Uri.parse("package:${context.packageName}")
@@ -584,9 +551,7 @@ fun SettingsScreen(
                                             context.startActivity(intent)
                                         } catch (_: Exception) {}
                                     }
-                                ) {
-                                    Text("Разрешить", fontWeight = FontWeight.SemiBold, color = IosBlue)
-                                }
+                                )
                             }
                         }
 
@@ -642,6 +607,146 @@ fun SettingsScreen(
                             sublabel = if (activeReminderCount > 0) "Активно: $activeReminderCount" else null,
                             iconTint = IosBlue,
                             onClick = { showRhythmSheet = true }
+                        )
+                    }
+                }
+            }
+
+            // 3b. Центр уведомлений и журнал событий
+            item(key = "section_notification_log") {
+                SettingsSection(title = "ЖУРНАЛ УВЕДОМЛЕНИЙ И ИЗМЕНЕНИЙ") {
+                    if (onOpenNotificationCenter != null) {
+                        SettingsButtonRow(
+                            icon = Icons.Rounded.History,
+                            label = "Центр событий и журнал",
+                            sublabel = if (unreadNotificationsCount > 0) {
+                                "Новых: $unreadNotificationsCount"
+                            } else {
+                                "История уведомлений и действий"
+                            },
+                            iconTint = IosBlue,
+                            onClick = { onOpenNotificationCenter() }
+                        )
+                        SettingsDivider()
+                    }
+                    SettingsSwitchRow(
+                        label = "Вести журнал событий",
+                        checked = uiState.preferences.notificationLogEnabled,
+                        onCheckedChange = { viewModel.onToggleNotificationLogEnabled(it) }
+                    )
+                    if (uiState.preferences.notificationLogEnabled) {
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            label = "Уведомления и напоминания",
+                            checked = uiState.preferences.logSystemNotifications,
+                            onCheckedChange = { viewModel.onToggleLogSystemNotifications(it) }
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            label = "Изменения пользователя",
+                            checked = uiState.preferences.logUserChanges,
+                            onCheckedChange = { viewModel.onToggleLogUserChanges(it) }
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            label = "События обновлений",
+                            checked = uiState.preferences.logUpdateNotifications,
+                            onCheckedChange = { viewModel.onToggleLogUpdateNotifications(it) }
+                        )
+                        SettingsDivider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Срок хранения записей",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = iosColors.textPrimary
+                            )
+                            val retentionOptions = listOf(7, 30, 90, 0)
+                            val selectedRetentionIdx = retentionOptions
+                                .indexOf(uiState.preferences.notificationLogRetentionDays)
+                                .let { if (it >= 0) it else 1 }
+                            IosSegmentedControl(
+                                items = listOf("7 дн", "30 дн", "90 дн", "Всегда"),
+                                selectedIndex = selectedRetentionIdx,
+                                onItemSelected = { idx ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onNotificationLogRetentionDaysChanged(retentionOptions[idx])
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3c. Автообновления с GitHub
+            item(key = "section_updates") {
+                val updateStatusText = when (updateState) {
+                    is AppUpdateState.Checking -> "Проверка..."
+                    is AppUpdateState.Available -> "Доступна ${updateState.info.tagName}"
+                    is AppUpdateState.Downloading -> "Загрузка ${updateState.progressPercent}%"
+                    is AppUpdateState.ReadyToInstall -> "Готово к установке ${updateState.info.tagName}"
+                    is AppUpdateState.InstallPermissionRequired -> "Нужно разрешение на установку"
+                    is AppUpdateState.UpToDate -> "Установлена последняя v${BuildConfig.VERSION_NAME}"
+                    is AppUpdateState.Error -> "Ошибка проверки"
+                    AppUpdateState.Idle -> "Текущая версия v${BuildConfig.VERSION_NAME}"
+                }
+                val hasUpdate = updateState is AppUpdateState.Available ||
+                    updateState is AppUpdateState.ReadyToInstall ||
+                    updateState is AppUpdateState.InstallPermissionRequired
+
+                SettingsSection(title = "ОБНОВЛЕНИЯ (GITHUB)") {
+                    if (onOpenUpdateSheet != null) {
+                        SettingsButtonRow(
+                            icon = Icons.Rounded.SystemUpdate,
+                            label = if (hasUpdate) "Доступно обновление" else "Проверить обновления",
+                            sublabel = updateStatusText,
+                            iconTint = if (hasUpdate) IosGreen else IosBlue,
+                            onClick = { onOpenUpdateSheet() }
+                        )
+                        SettingsDivider()
+                    }
+                    SettingsSwitchRow(
+                        label = "Автопроверка обновлений",
+                        checked = uiState.preferences.autoUpdateEnabled,
+                        onCheckedChange = { viewModel.onToggleAutoUpdate(it) }
+                    )
+                    if (uiState.preferences.autoUpdateEnabled) {
+                        SettingsDivider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Частота проверки",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = iosColors.textPrimary
+                            )
+                            val intervalOptions = listOf(0, 12, 24, 168)
+                            val selectedIntervalIdx = intervalOptions
+                                .indexOf(uiState.preferences.updateCheckIntervalHours)
+                                .let { if (it >= 0) it else 2 }
+                            IosSegmentedControl(
+                                items = listOf("Запуск", "12 ч", "День", "Неделя"),
+                                selectedIndex = selectedIntervalIdx,
+                                onItemSelected = { idx ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onUpdateCheckIntervalChanged(intervalOptions[idx])
+                                }
+                            )
+                        }
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            label = "Уведомлять о новых версиях",
+                            checked = uiState.preferences.notifyOnUpdateAvailable,
+                            onCheckedChange = { viewModel.onToggleNotifyOnUpdate(it) }
                         )
                     }
                 }

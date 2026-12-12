@@ -41,7 +41,9 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu
@@ -107,6 +109,8 @@ fun TasksScreen(
     onAddNewTask: () -> Unit,
     onViewTask: (Task) -> Unit,
     onEditTask: (Task) -> Unit,
+    unreadNotificationsCount: Int = 0,
+    onOpenNotificationCenter: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -357,6 +361,39 @@ fun TasksScreen(
                                 tint = IosBlue,
                                 modifier = Modifier.size(20.dp)
                             )
+                        }
+
+                        if (onOpenNotificationCenter != null) {
+                            Box {
+                                IconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onOpenNotificationCenter()
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (unreadNotificationsCount > 0) {
+                                            Icons.Rounded.Notifications
+                                        } else {
+                                            Icons.Rounded.NotificationsNone
+                                        },
+                                        contentDescription = "Центр уведомлений",
+                                        tint = IosBlue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                if (unreadNotificationsCount > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(top = 5.dp, end = 5.dp)
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(IosRed)
+                                    )
+                                }
+                            }
                         }
 
                         Box {

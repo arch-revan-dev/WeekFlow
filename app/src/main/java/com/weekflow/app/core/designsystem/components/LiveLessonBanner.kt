@@ -2,6 +2,7 @@ package com.weekflow.app.core.designsystem.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosGreen
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.weekFlowCardSurface
 import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.LiveLessonStatus
@@ -42,6 +45,9 @@ fun LiveLessonBanner(
     modifier: Modifier = Modifier
 ) {
     val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
+    val isDark = iosColors.isDark
+    val bannerShape = RoundedCornerShape(16.dp)
 
     // Case 1: Lesson in progress
     val currentSlot = liveStatus.currentSlot
@@ -55,8 +61,13 @@ fun LiveLessonBanner(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(iosColors.card)
+                .weekFlowCardSurface(
+                    shape = bannerShape,
+                    solidBackground = iosColors.card,
+                    solidBorderColor = accentColor.copy(alpha = if (isDark) 0.28f else 0.18f),
+                    isDark = isDark,
+                    surfaceStyle = surfaceStyle
+                )
                 .padding(14.dp)
         ) {
             Column {
@@ -144,8 +155,13 @@ fun LiveLessonBanner(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(iosColors.card)
+                .weekFlowCardSurface(
+                    shape = bannerShape,
+                    solidBackground = iosColors.card,
+                    solidBorderColor = accentColor.copy(alpha = if (isDark) 0.24f else 0.16f),
+                    isDark = isDark,
+                    surfaceStyle = surfaceStyle
+                )
                 .padding(14.dp)
         ) {
             Row(

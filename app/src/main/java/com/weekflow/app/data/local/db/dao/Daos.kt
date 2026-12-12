@@ -5,6 +5,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import com.weekflow.app.data.local.db.entity.ActivityEntity
 import com.weekflow.app.data.local.db.entity.EventEntity
+import com.weekflow.app.data.local.db.entity.NotificationLogEntity
 import com.weekflow.app.data.local.db.entity.PresetEntity
 import com.weekflow.app.data.local.db.entity.SlotEntity
 import com.weekflow.app.data.local.db.entity.TaskEntity
@@ -203,5 +204,35 @@ interface VacationDao {
     suspend fun deleteById(id: String): Int
 
     @Query("DELETE FROM vacations")
+    suspend fun clearAll(): Int
+}
+
+@Dao
+interface NotificationLogDao {
+    @Query("SELECT * FROM notification_logs ORDER BY timestampMillis DESC LIMIT 500")
+    fun getAll(): Flow<List<NotificationLogEntity>>
+
+    @Query("SELECT COUNT(*) FROM notification_logs WHERE isRead = 0")
+    fun getUnreadCount(): Flow<Int>
+
+    @Upsert
+    suspend fun insert(entry: NotificationLogEntity)
+
+    @Query("UPDATE notification_logs SET isRead = 1 WHERE id = :id")
+    suspend fun markRead(id: String): Int
+
+    @Query("UPDATE notification_logs SET isRead = 1 WHERE isRead = 0")
+    suspend fun markAllRead(): Int
+
+    @Query("DELETE FROM notification_logs WHERE id = :id")
+    suspend fun deleteById(id: String): Int
+
+    @Query("DELETE FROM notification_logs WHERE category IN (:categories)")
+    suspend fun deleteByCategories(categories: List<String>): Int
+
+    @Query("DELETE FROM notification_logs WHERE timestampMillis < :cutoffMillis")
+    suspend fun deleteOlderThan(cutoffMillis: Long): Int
+
+    @Query("DELETE FROM notification_logs")
     suspend fun clearAll(): Int
 }

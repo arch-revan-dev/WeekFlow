@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.weekflow.app.core.designsystem.WeekFlowTheme
 import com.weekflow.app.core.localization.LocalAppProfile
+import com.weekflow.app.core.notifications.NotificationHelper
 import com.weekflow.app.core.notifications.NotificationScheduler
 import com.weekflow.app.domain.model.UserPreferences
 import com.weekflow.app.domain.repository.PreferencesRepository
@@ -48,9 +49,13 @@ class MainActivity : ComponentActivity() {
 
     private fun extractAction(intent: Intent?): String? {
         if (intent == null) return null
-        if (intent.action == "com.weekflow.app.ACTION_ADD_TASK") return intent.action
+        if (intent.action == "com.weekflow.app.ACTION_ADD_TASK" ||
+            intent.action == NotificationHelper.ACTION_OPEN_UPDATE
+        ) return intent.action
         val paramAction = intent.getStringExtra("action")
-        if (paramAction == "com.weekflow.app.ACTION_ADD_TASK") return paramAction
+        if (paramAction == "com.weekflow.app.ACTION_ADD_TASK" ||
+            paramAction == NotificationHelper.ACTION_OPEN_UPDATE
+        ) return paramAction
         return intent.action
     }
 

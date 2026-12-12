@@ -424,4 +424,53 @@ class SettingsViewModel(
             } catch (_: Exception) {}
         }
     }
+
+    // Auto-Update & Notification Log preferences
+    fun onToggleAutoUpdate(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateAutoUpdateEnabled(enabled)
+        }
+    }
+
+    fun onUpdateCheckIntervalChanged(hours: Int) {
+        viewModelScope.launch {
+            preferencesRepository.updateUpdateCheckIntervalHours(hours)
+        }
+    }
+
+    fun onToggleNotifyOnUpdate(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateNotifyOnUpdateAvailable(enabled)
+        }
+    }
+
+    fun onToggleNotificationLogEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateNotificationLogEnabled(enabled)
+        }
+    }
+
+    fun onToggleLogSystemNotifications(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateLogSystemNotifications(enabled)
+        }
+    }
+
+    fun onToggleLogUserChanges(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateLogUserChanges(enabled)
+        }
+    }
+
+    fun onToggleLogUpdateNotifications(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateLogUpdateNotifications(enabled)
+        }
+    }
+
+    fun onNotificationLogRetentionDaysChanged(days: Int) {
+        viewModelScope.launch {
+            preferencesRepository.updateNotificationLogRetentionDays(days)
+        }
+    }
 }

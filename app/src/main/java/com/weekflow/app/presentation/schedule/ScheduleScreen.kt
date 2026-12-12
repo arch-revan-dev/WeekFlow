@@ -37,7 +37,9 @@ import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -75,6 +77,8 @@ import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosRed
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.components.AppNoticeBanner
+import com.weekflow.app.core.designsystem.components.DateReturnBanner
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
 import com.weekflow.app.core.designsystem.components.LessonSlotCard
@@ -113,6 +117,8 @@ fun ScheduleScreen(
     onEditTask: (Task) -> Unit = {},
     onEditTaskDirect: ((Task) -> Unit)? = null,
     onPostponeTask: ((Task) -> Unit)? = null,
+    unreadNotificationsCount: Int = 0,
+    onOpenNotificationCenter: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -314,6 +320,39 @@ fun ScheduleScreen(
                         )
                     }
 
+                    if (onOpenNotificationCenter != null) {
+                        Box {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onOpenNotificationCenter()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (unreadNotificationsCount > 0) {
+                                        Icons.Rounded.Notifications
+                                    } else {
+                                        Icons.Rounded.NotificationsNone
+                                    },
+                                    contentDescription = "Центр уведомлений",
+                                    tint = IosBlue,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            if (unreadNotificationsCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 4.dp, end = 4.dp)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(IosRed)
+                                )
+                            }
+                        }
+                    }
+
                     Box {
                         IconButton(
                             onClick = {
@@ -429,40 +468,16 @@ fun ScheduleScreen(
             val scheduledForDate = uiState.dateScheduledPreset
             if (scheduledForDate != null && scheduledForDate.id != uiState.activePreset.id) {
                 val schedColor = ColorParser.parseHexColor(scheduledForDate.colorHex)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 2.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(schedColor.copy(alpha = 0.14f))
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.applyDateScheduledPreset()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${scheduledForDate.iconEmoji} ${scheduledForDate.name}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = iosColors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = "Включить",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = schedColor
-                        )
-                    }
-                }
+                AppNoticeBanner(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "${scheduledForDate.iconEmoji} ${scheduledForDate.name}",
+                    subtitle = "На эту дату запланирован другой пресет",
+                    accentColor = schedColor,
+                    actionLabel = "Включить",
+                    onActionClick = { viewModel.applyDateScheduledPreset() },
+                    onClick = { viewModel.applyDateScheduledPreset() },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
             }
             // Segmented mode switcher: День / Таблица / Сетка
             Box(
@@ -502,55 +517,11 @@ fun ScheduleScreen(
                         append(relativeWeek)
                     }
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(iosColors.card)
-                        .border(
-                            BorderStroke(0.8.dp, IosBlue.copy(alpha = 0.22f)),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = dateSummary,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = iosColors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(IosBlue.copy(alpha = 0.14f))
-                            .border(
-                                BorderStroke(0.8.dp, IosBlue.copy(alpha = 0.35f)),
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.goToToday()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "Сегодня",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = IosBlue,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                DateReturnBanner(
+                    dateSummary = dateSummary,
+                    onGoToToday = { viewModel.goToToday() },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
             }
 
             when (uiState.preferences.scheduleViewMode) {

@@ -15,12 +15,14 @@ import com.weekflow.app.domain.model.ActivityDto
 import com.weekflow.app.domain.model.CalendarEvent
 import com.weekflow.app.domain.model.CleanSchedulePayload
 import com.weekflow.app.domain.model.EventDto
+import com.weekflow.app.domain.model.NotificationLogCategory
 import com.weekflow.app.domain.model.SchedulePreset
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.SlotDto
 import com.weekflow.app.domain.model.Task
 import com.weekflow.app.domain.model.TaskDto
 import com.weekflow.app.domain.model.Vacation
+import com.weekflow.app.domain.repository.NotificationLogRepository
 import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.domain.repository.UndoSnapshotInfo
 import com.weekflow.app.widget.WeekFlowWidgetUpdater
@@ -46,8 +48,18 @@ private data class PersistedUndoSnapshot(
 
 class ScheduleRepositoryImpl(
     private val database: WeekFlowDatabase,
-    private val context: Context? = null
+    private val context: Context? = null,
+    private val notificationLogRepository: NotificationLogRepository? = null
 ) : ScheduleRepository {
+
+    private suspend fun logUserChange(title: String, body: String) {
+        notificationLogRepository?.logEvent(
+            category = NotificationLogCategory.USER_CHANGE,
+            title = title,
+            body = body,
+            markAsRead = true
+        )
+    }
 
     private val presetDao = database.presetDao()
     private val activityDao = database.activityDao()
@@ -196,6 +208,7 @@ class ScheduleRepositoryImpl(
             taskDao.upsertAll(taskEntities)
         }
 
+        logUserChange("Действие отменено", snapshot.actionLabel)
         dismissUndoSnapshot()
         notifyWidget()
         return true
@@ -224,18 +237,27 @@ class ScheduleRepositoryImpl(
     }
 
     override suspend fun upsertPreset(preset: SchedulePreset) {
+        val existed = presetDao.getById(preset.id) != null
         presetDao.upsert(PresetEntity.fromDomain(preset))
+        logUserChange(
+            if (existed) "Пресет обновлён" else "Создан пресет",
+            "${preset.iconEmoji} ${preset.name}"
+        )
         notifyWidget()
     }
 
     override suspend fun deletePreset(id: String) {
         if (id == SchedulePreset.DEFAULT_ID) return
+        val existing = presetDao.getById(id)
         database.withTransaction {
             taskDao.deleteByPresetId(id)
             eventDao.deleteByPresetId(id)
             slotDao.deleteByPresetId(id)
             activityDao.deleteByPresetId(id)
             presetDao.deleteById(id)
+        }
+        if (existing != null) {
+            logUserChange("Удалён пресет", "${existing.iconEmoji} ${existing.name}")
         }
         notifyWidget()
     }
@@ -280,7 +302,12 @@ class ScheduleRepositoryImpl(
     }
 
     override suspend fun upsertActivity(activity: Activity) {
+        val existed = activityDao.getById(activity.id) != null
         activityDao.upsert(ActivityEntity.fromDomain(activity))
+        logUserChange(
+            if (existed) "Предмет изменён" else "Добавлен предмет",
+            activity.name
+        )
         notifyWidget()
     }
 
@@ -288,6 +315,7 @@ class ScheduleRepositoryImpl(
         val existing = activityDao.getById(id)
         if (existing != null) {
             saveUndoSnapshot(existing.presetId, "Удалён предмет «${existing.name.take(24)}»")
+            logUserChange("Удалён предмет", existing.name)
         }
         activityDao.deleteById(id)
         notifyWidget()
@@ -306,7 +334,13 @@ class ScheduleRepositoryImpl(
     }
 
     override suspend fun upsertSlot(slot: Slot) {
+        val existed = slotDao.getById(slot.id) != null
+        val actName = activityDao.getById(slot.activityTypeId)?.name ?: "Занятие"
         slotDao.upsert(SlotEntity.fromDomain(slot))
+        logUserChange(
+            if (existed) "Занятие изменено" else "Добавлено занятие",
+            "$actName (${slot.startTime}–${slot.endTime})"
+        )
         notifyWidget()
     }
 
@@ -314,6 +348,8 @@ class ScheduleRepositoryImpl(
         val existing = slotDao.getById(id)
         if (existing != null) {
             saveUndoSnapshot(existing.presetId, "Удалено занятие (${existing.startTime}–${existing.endTime})")
+            val actName = activityDao.getById(existing.activityTypeId)?.name ?: "Занятие"
+            logUserChange("Удалено занятие", "$actName (${existing.startTime}–${existing.endTime})")
         }
         slotDao.deleteById(id)
         notifyWidget()
@@ -332,7 +368,13 @@ class ScheduleRepositoryImpl(
     }
 
     override suspend fun upsertEvent(event: CalendarEvent) {
+        val existed = eventDao.getById(event.id) != null
         eventDao.upsert(EventEntity.fromDomain(event))
+        val timeRange = if (event.isAllDay) "Весь день" else listOfNotNull(event.startTime, event.endTime).joinToString("–")
+        logUserChange(
+            if (existed) "Событие изменено" else "Добавлено событие",
+            "${event.title} • ${event.dateIso}${if (timeRange.isNotBlank()) " ($timeRange)" else ""}"
+        )
         notifyWidget()
     }
 
@@ -340,6 +382,7 @@ class ScheduleRepositoryImpl(
         val existing = eventDao.getById(id)
         if (existing != null) {
             saveUndoSnapshot(existing.presetId, "Удалено событие «${existing.title.take(24)}»")
+            logUserChange("Удалено событие", "${existing.title} • ${existing.dateIso}")
         }
         eventDao.deleteById(id)
         notifyWidget()
@@ -362,12 +405,33 @@ class ScheduleRepositoryImpl(
     }
 
     override suspend fun upsertTask(task: Task) {
+        val existing = taskDao.getById(task.id)
         taskDao.upsert(TaskEntity.fromDomain(task))
+        val detail = buildString {
+            append(task.title)
+            if (!task.dueDateIso.isNullOrBlank()) {
+                append(" • ")
+                append(task.dueDateIso)
+            }
+        }
+        val title = when {
+            existing == null -> "Добавлена задача"
+            existing.dueDateIso != task.dueDateIso -> "Перенесена задача"
+            else -> "Изменена задача"
+        }
+        logUserChange(title, detail)
         notifyWidget()
     }
 
     override suspend fun toggleTaskCompleted(id: String, isCompleted: Boolean) {
+        val existing = taskDao.getById(id)
         taskDao.updateCompleted(id, isCompleted)
+        if (existing != null) {
+            logUserChange(
+                if (isCompleted) "Задача выполнена" else "Задача возвращена в работу",
+                existing.title
+            )
+        }
         notifyWidget()
     }
 
@@ -375,6 +439,7 @@ class ScheduleRepositoryImpl(
         val existing = taskDao.getById(id)
         if (existing != null) {
             saveUndoSnapshot(existing.presetId, "Удалена задача «${existing.title.take(24)}»")
+            logUserChange("Удалена задача", existing.title)
         }
         taskDao.deleteById(id)
         notifyWidget()
@@ -383,10 +448,13 @@ class ScheduleRepositoryImpl(
     override suspend fun deleteCompletedTasks(presetId: String?) {
         val targetPreset = presetId?.takeIf { it.isNotBlank() } ?: SchedulePreset.DEFAULT_ID
         saveUndoSnapshot(targetPreset, "Очищены выполненные задачи")
-        if (presetId.isNullOrBlank()) {
+        val deleted = if (presetId.isNullOrBlank()) {
             taskDao.deleteCompleted()
         } else {
             taskDao.deleteCompletedByPreset(presetId)
+        }
+        if (deleted > 0) {
+            logUserChange("Очищены выполненные задачи", "Удалено задач: $deleted")
         }
         notifyWidget()
     }

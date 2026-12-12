@@ -46,5 +46,17 @@ interface PreferencesRepository {
     suspend fun recordCompletedFocusSession(minutes: Int)
 
     suspend fun updateRegularReminders(reminders: List<RegularReminder>)
+
+    suspend fun updateAutoUpdateEnabled(enabled: Boolean)
+    suspend fun updateUpdateCheckIntervalHours(hours: Int)
+    suspend fun updateNotifyOnUpdateAvailable(enabled: Boolean)
+    suspend fun updateLastUpdateCheckMillis(timestampMillis: Long)
+    suspend fun updateSkippedUpdateVersion(version: String?)
+
+    suspend fun updateNotificationLogEnabled(enabled: Boolean)
+    suspend fun updateLogSystemNotifications(enabled: Boolean)
+    suspend fun updateLogUserChanges(enabled: Boolean)
+    suspend fun updateLogUpdateNotifications(enabled: Boolean)
+    suspend fun updateNotificationLogRetentionDays(days: Int)
 }
 

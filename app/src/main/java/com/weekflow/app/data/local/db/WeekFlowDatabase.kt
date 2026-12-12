@@ -6,12 +6,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.weekflow.app.data.local.db.dao.ActivityDao
 import com.weekflow.app.data.local.db.dao.EventDao
+import com.weekflow.app.data.local.db.dao.NotificationLogDao
 import com.weekflow.app.data.local.db.dao.PresetDao
 import com.weekflow.app.data.local.db.dao.SlotDao
 import com.weekflow.app.data.local.db.dao.TaskDao
 import com.weekflow.app.data.local.db.dao.VacationDao
 import com.weekflow.app.data.local.db.entity.ActivityEntity
 import com.weekflow.app.data.local.db.entity.EventEntity
+import com.weekflow.app.data.local.db.entity.NotificationLogEntity
 import com.weekflow.app.data.local.db.entity.PresetEntity
 import com.weekflow.app.data.local.db.entity.SlotEntity
 import com.weekflow.app.data.local.db.entity.TaskEntity
@@ -29,9 +31,10 @@ import java.time.temporal.TemporalAdjusters
         SlotEntity::class,
         EventEntity::class,
         TaskEntity::class,
-        VacationEntity::class
+        VacationEntity::class,
+        NotificationLogEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class WeekFlowDatabase : RoomDatabase() {
@@ -41,9 +44,32 @@ abstract class WeekFlowDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
     abstract fun taskDao(): TaskDao
     abstract fun vacationDao(): VacationDao
+    abstract fun notificationLogDao(): NotificationLogDao
 
     companion object {
         const val DATABASE_NAME = "weekflow_database.db"
+
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `notification_logs` (
+                        `id` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body` TEXT NOT NULL,
+                        `timestampMillis` INTEGER NOT NULL,
+                        `isRead` INTEGER NOT NULL DEFAULT 0,
+                        `actionPayload` TEXT,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_logs_timestampMillis` ON `notification_logs` (`timestampMillis`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_logs_category` ON `notification_logs` (`category`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_logs_isRead` ON `notification_logs` (`isRead`)")
+            }
+        }
 
         val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {

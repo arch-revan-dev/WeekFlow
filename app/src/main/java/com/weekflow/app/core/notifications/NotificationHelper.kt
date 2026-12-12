@@ -13,18 +13,33 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.weekflow.app.MainActivity
 import com.weekflow.app.R
+import com.weekflow.app.domain.model.NotificationLogCategory
+import com.weekflow.app.domain.repository.NotificationLogRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
-class NotificationHelper(private val context: Context) {
+class NotificationHelper(
+    private val context: Context,
+    private val notificationLogRepository: NotificationLogRepository? = null
+) {
+
+    private val logScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
         const val CHANNEL_LESSONS = "channel_weekflow_lessons"
         const val CHANNEL_SUMMARIES = "channel_weekflow_summaries"
         const val CHANNEL_TASKS = "channel_weekflow_tasks"
         const val CHANNEL_REGULAR_REMINDERS = "channel_weekflow_regular_reminders"
+        const val CHANNEL_UPDATES = "channel_weekflow_updates"
+
+        const val ACTION_OPEN_UPDATE = "com.weekflow.app.ACTION_OPEN_UPDATE"
 
         const val NOTIFICATION_ID_TEST = 10001
         const val NOTIFICATION_ID_EVENING = 10002
         const val NOTIFICATION_ID_MORNING = 10003
+        const val NOTIFICATION_ID_UPDATE = 10004
     }
 
     init {
@@ -70,22 +85,52 @@ class NotificationHelper(private val context: Context) {
                 enableVibration(true)
             }
 
+            val updatesChannel = NotificationChannel(
+                CHANNEL_UPDATES,
+                "Обновления приложения",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Уведомления о выходе новых версий WeekFlow на GitHub"
+            }
+
             notificationManager.createNotificationChannels(
-                listOf(lessonChannel, summaryChannel, tasksChannel, regularRemindersChannel)
+                listOf(lessonChannel, summaryChannel, tasksChannel, regularRemindersChannel, updatesChannel)
             )
         }
     }
 
-    private fun getLaunchPendingIntent(): PendingIntent {
+    private fun getLaunchPendingIntent(action: String? = null, requestCode: Int = 0): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (action != null) {
+                this.action = action
+                putExtra("action", action)
+            }
         }
         return PendingIntent.getActivity(
             context,
-            0,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    private fun recordLog(
+        category: NotificationLogCategory,
+        title: String,
+        body: String,
+        actionPayload: String? = null
+    ) {
+        val repo = notificationLogRepository ?: return
+        logScope.launch {
+            repo.logEvent(
+                category = category,
+                title = title,
+                body = body,
+                actionPayload = actionPayload,
+                markAsRead = false
+            )
+        }
     }
 
     fun hasNotificationPermission(): Boolean {
@@ -125,6 +170,7 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
+            recordLog(NotificationLogCategory.LESSON, title, text)
         } catch (_: SecurityException) {}
     }
 
@@ -146,6 +192,7 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_EVENING, notification)
+            recordLog(NotificationLogCategory.SUMMARY, title, message)
         } catch (_: SecurityException) {}
     }
 
@@ -167,6 +214,7 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_MORNING, notification)
+            recordLog(NotificationLogCategory.TASK, title, message)
         } catch (_: SecurityException) {}
     }
 
@@ -191,19 +239,58 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
+            recordLog(NotificationLogCategory.REGULAR, title, message)
+        } catch (_: SecurityException) {}
+    }
+
+    fun showUpdateAvailableNotification(
+        versionTag: String,
+        microChangelog: List<String>
+    ) {
+        val title = "Доступно обновление WeekFlow $versionTag"
+        val summaryLine = microChangelog.firstOrNull() ?: "Нажмите, чтобы посмотреть изменения и обновиться"
+        val bigText = if (microChangelog.isNotEmpty()) {
+            microChangelog.take(4).joinToString("\n") { "• $it" }
+        } else {
+            summaryLine
+        }
+
+        recordLog(
+            category = NotificationLogCategory.UPDATE,
+            title = title,
+            body = bigText,
+            actionPayload = ACTION_OPEN_UPDATE
+        )
+
+        if (!hasNotificationPermission()) return
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(title)
+            .setContentText(summaryLine)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(getLaunchPendingIntent(action = ACTION_OPEN_UPDATE, requestCode = 404))
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
         } catch (_: SecurityException) {}
     }
 
     fun showTestNotification() {
         if (!hasNotificationPermission()) return
 
+        val title = "🔔 Тестовое уведомление WeekFlow"
+        val body = "Через 10 мин: Высшая математика (09:00–10:35) • ауд. 302\n📌 Задач к занятию: 2"
         val notification = NotificationCompat.Builder(context, CHANNEL_LESSONS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("🔔 Тестовое уведомление WeekFlow")
+            .setContentTitle(title)
             .setContentText("Через 10 мин: Высшая математика (09:00–10:35) • ауд. 302")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "Через 10 мин: Высшая математика (09:00–10:35) • ауд. 302\n📌 Задач к занятию: 2\n\nСистема уведомлений WeekFlow настроена и работает идеально!"
+                    "$body\n\nСистема уведомлений WeekFlow настроена и работает идеально!"
                 )
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -213,6 +300,7 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_TEST, notification)
+            recordLog(NotificationLogCategory.LESSON, title, body)
         } catch (_: SecurityException) {}
     }
 }
