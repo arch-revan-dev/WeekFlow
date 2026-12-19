@@ -1,9 +1,7 @@
 package com.weekflow.app.presentation.editors
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +27,11 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Grade
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -490,8 +485,23 @@ fun SlotEditorSheet(
                     fontWeight = FontWeight.Bold,
                     color = iosColors.textPrimary
                 )
-                TextButton(onClick = onDismiss) {
-                    Text("Отмена", color = iosColors.textSecondary)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (iosColors.isDark) Color.White.copy(alpha = 0.09f)
+                            else Color.Black.copy(alpha = 0.06f)
+                        )
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Отмена",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = iosColors.textSecondary
+                    )
                 }
             }
 
@@ -511,12 +521,13 @@ fun SlotEditorSheet(
                 if (selectedActivity != null && onEditActivityRequest != null) {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.16f else 0.10f))
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onEditActivityRequest(selectedActivity.id)
                             }
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -543,10 +554,10 @@ fun SlotEditorSheet(
                 item {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(iosColors.cardSecondary)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f))
                             .clickable { onAddNewActivityRequest() }
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                            .padding(horizontal = 11.dp, vertical = 7.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -572,14 +583,10 @@ fun SlotEditorSheet(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) IosBlue.copy(alpha = 0.14f) else iosColors.cardSecondary)
-                            .border(
-                                BorderStroke(
-                                    width = if (isSelected) 1.2.dp else 0.dp,
-                                    color = if (isSelected) IosBlue else Color.Transparent
-                                ),
-                                RoundedCornerShape(10.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isSelected) IosBlue.copy(alpha = if (iosColors.isDark) 0.22f else 0.14f)
+                                else iosColors.cardSecondary
                             )
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -626,7 +633,7 @@ fun SlotEditorSheet(
                         modifier = Modifier
                             .weight(1f)
                             .height(36.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(if (isSelected) IosBlue else iosColors.cardSecondary)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -817,13 +824,13 @@ fun SlotEditorSheet(
                         val isChosen = customType.equals(typeOption, ignoreCase = true)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (isChosen) IosBlue else iosColors.cardSecondary)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     customType = if (isChosen) "" else typeOption
                                 }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .padding(horizontal = 11.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = typeOption,
@@ -841,9 +848,9 @@ fun SlotEditorSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(iosColors.cardSecondary.copy(alpha = 0.7f))
-                        .padding(12.dp),
+                        .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -859,13 +866,13 @@ fun SlotEditorSheet(
                         )
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(IosBlue.copy(alpha = 0.14f))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     if (showExerciseForm) closeExerciseForm() else openAddExerciseForm()
                                 }
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Text(
                                 text = if (showExerciseForm) "Скрыть" else "+ Упражнение",
@@ -1005,10 +1012,26 @@ fun SlotEditorSheet(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    TextButton(onClick = ::closeExerciseForm) {
-                                        Text("Отмена", color = iosColors.textSecondary)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(
+                                                if (iosColors.isDark) Color.White.copy(alpha = 0.09f)
+                                                else Color.Black.copy(alpha = 0.06f)
+                                            )
+                                            .clickable { closeExerciseForm() }
+                                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "Отмена",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = iosColors.textSecondary
+                                        )
                                     }
                                     Button(
                                         onClick = {
@@ -1044,7 +1067,7 @@ fun SlotEditorSheet(
                                         },
                                         enabled = exerciseTitle.isNotBlank(),
                                         colors = iosPrimaryButtonColors(IosBlue),
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = RoundedCornerShape(11.dp)
                                     ) {
                                         Text(
                                             text = if (editingExerciseId == null) "Добавить" else "Сохранить",
@@ -1089,8 +1112,12 @@ fun SlotEditorSheet(
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(28.dp)
                                             .clip(CircleShape)
+                                            .background(
+                                                if (iosColors.isDark) Color.White.copy(alpha = 0.09f)
+                                                else Color.Black.copy(alpha = 0.06f)
+                                            )
                                             .clickable {
                                                 if (editingExerciseId == item.id) closeExerciseForm()
                                                 sessionItems = sessionItems.filterNot { it.id == item.id }
@@ -1223,10 +1250,10 @@ fun SlotEditorSheet(
                 },
                 enabled = selectedActivityId.isNotBlank(),
                 colors = iosPrimaryButtonColors(IosBlue),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(50.dp)
             ) {
                 Text("Сохранить", fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -1234,39 +1261,72 @@ fun SlotEditorSheet(
             if (initialSlot != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = { showDuplicatePicker = !showDuplicatePicker },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Дублировать", fontSize = 13.sp)
-                    }
-
-                    if (onDelete != null) {
-                        OutlinedButton(
-                            onClick = {
-                                onDelete(initialSlot.id)
-                                onDismiss()
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f))
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showDuplicatePicker = !showDuplicatePicker
                             },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = IosRed),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
+                                imageVector = Icons.Rounded.ContentCopy,
                                 contentDescription = null,
+                                tint = IosBlue,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Удалить", fontSize = 13.sp)
+                            Text(
+                                text = "Дублировать",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = IosBlue
+                            )
+                        }
+                    }
+
+                    if (onDelete != null) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(IosRed.copy(alpha = if (iosColors.isDark) 0.16f else 0.10f))
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onDelete(initialSlot.id)
+                                    onDismiss()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = null,
+                                    tint = IosRed,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Удалить",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = IosRed
+                                )
+                            }
                         }
                     }
                 }
@@ -1291,9 +1351,9 @@ private fun SlotGradeSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(iosColors.cardSecondary.copy(alpha = 0.7f))
-            .padding(12.dp),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -1337,13 +1397,13 @@ private fun SlotGradeSection(
             if (cleanGrade != null) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(IosBlue.copy(alpha = 0.14f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.20f else 0.13f))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onGradeChange(null)
                         }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1373,20 +1433,13 @@ private fun SlotGradeSection(
                 val isSelected = cleanGrade.equals(option, ignoreCase = true)
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(if (isSelected) IosBlue else iosColors.card)
-                        .border(
-                            BorderStroke(
-                                width = 1.dp,
-                                color = if (isSelected) IosBlue else iosColors.separator.copy(alpha = 0.5f)
-                            ),
-                            RoundedCornerShape(8.dp)
-                        )
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onGradeChange(if (isSelected) null else option)
                         }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

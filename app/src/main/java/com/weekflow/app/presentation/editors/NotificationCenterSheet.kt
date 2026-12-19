@@ -2,7 +2,6 @@ package com.weekflow.app.presentation.editors
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Summarize
@@ -158,10 +156,9 @@ fun NotificationCenterSheet(
                     if (unreadCount > 0) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(IosBlue.copy(alpha = 0.16f))
-                                .border(0.75.dp, IosBlue.copy(alpha = 0.30f), RoundedCornerShape(9.dp))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(IosBlue.copy(alpha = if (isDark) 0.20f else 0.12f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = "$unreadCount",
@@ -173,12 +170,13 @@ fun NotificationCenterSheet(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (unreadCount > 0) {
                         HeaderMiniIcon(
                             icon = Icons.Rounded.DoneAll,
                             contentDescription = "Прочитать все",
                             tint = IosBlue,
+                            containerColor = IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onMarkAllRead()
@@ -200,6 +198,7 @@ fun NotificationCenterSheet(
                             icon = Icons.Rounded.DeleteOutline,
                             contentDescription = "Очистить журнал",
                             tint = IosRed,
+                            containerColor = IosRed.copy(alpha = if (isDark) 0.16f else 0.10f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onClearAll()
@@ -220,10 +219,9 @@ fun NotificationCenterSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.58f else 0.72f))
-                        .border(0.75.dp, iosColors.separator.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                        .padding(12.dp),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.65f else 0.78f))
+                        .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
@@ -290,28 +288,24 @@ fun NotificationCenterSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 filters.forEachIndexed { index, label ->
                     val isSelected = selectedFilter == index
-                    val chipShape = RoundedCornerShape(10.dp)
+                    val chipShape = RoundedCornerShape(12.dp)
                     Box(
                         modifier = Modifier
                             .clip(chipShape)
                             .background(
-                                if (isSelected) IosBlue.copy(alpha = if (isDark) 0.22f else 0.14f)
-                                else iosColors.cardSecondary.copy(alpha = if (isDark) 0.6f else 0.78f)
-                            )
-                            .border(
-                                width = 0.75.dp,
-                                color = if (isSelected) IosBlue.copy(alpha = 0.42f) else iosColors.separator.copy(alpha = 0.4f),
-                                shape = chipShape
+                                if (isSelected) IosBlue.copy(alpha = if (isDark) 0.22f else 0.13f)
+                                else if (isDark) Color.White.copy(alpha = 0.08f)
+                                else Color.Black.copy(alpha = 0.055f)
                             )
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 selectedFilter = index
                             }
-                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = label,
@@ -393,14 +387,18 @@ fun NotificationCenterSheet(
                             val timeStr = remember(entry.timestampMillis) {
                                 Instant.ofEpochMilli(entry.timestampMillis).atZone(zone).format(timeFormatter)
                             }
-                            val cardShape = RoundedCornerShape(13.dp)
+                            val cardShape = RoundedCornerShape(16.dp)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weekFlowCardSurface(
                                         shape = cardShape,
-                                        solidBackground = iosColors.cardSecondary.copy(alpha = if (isDark) 0.52f else 0.72f),
-                                        solidBorderColor = if (!entry.isRead) accent.copy(alpha = 0.32f) else iosColors.separator.copy(alpha = 0.35f),
+                                        solidBackground = if (!entry.isRead) {
+                                            accent.copy(alpha = if (isDark) 0.12f else 0.07f)
+                                        } else {
+                                            iosColors.cardSecondary.copy(alpha = if (isDark) 0.58f else 0.72f)
+                                        },
+                                        solidBorderColor = null,
                                         isDark = isDark,
                                         surfaceStyle = surfaceStyle
                                     )
@@ -411,15 +409,14 @@ fun NotificationCenterSheet(
                                             onOpenUpdateSheet()
                                         }
                                     }
-                                    .padding(horizontal = 11.dp, vertical = 10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f))
-                                        .border(0.75.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(9.dp)),
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -493,18 +490,27 @@ fun NotificationCenterSheet(
                                             fontWeight = FontWeight.SemiBold,
                                             color = accent
                                         )
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = "Удалить запись",
-                                            tint = iosColors.textSecondary.copy(alpha = 0.65f),
+                                        Box(
                                             modifier = Modifier
-                                                .size(16.dp)
+                                                .size(26.dp)
                                                 .clip(CircleShape)
+                                                .background(
+                                                    if (isDark) Color.White.copy(alpha = 0.08f)
+                                                    else Color.Black.copy(alpha = 0.05f)
+                                                )
                                                 .clickable {
                                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     onDeleteEntry(entry.id)
-                                                }
-                                        )
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Удалить запись",
+                                                tint = iosColors.textSecondary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -522,23 +528,21 @@ private fun HeaderMiniIcon(
     contentDescription: String,
     tint: Color,
     active: Boolean = false,
+    containerColor: Color? = null,
     onClick: () -> Unit
 ) {
     val iosColors = LocalIosColors.current
     val isDark = iosColors.isDark
+    val resolvedBg = containerColor ?: if (active) {
+        IosBlue.copy(alpha = if (isDark) 0.20f else 0.12f)
+    } else {
+        if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+    }
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(CircleShape)
-            .background(
-                if (active) IosBlue.copy(alpha = if (isDark) 0.20f else 0.13f)
-                else iosColors.cardSecondary.copy(alpha = if (isDark) 0.72f else 0.85f)
-            )
-            .border(
-                width = 0.75.dp,
-                color = if (active) IosBlue.copy(alpha = 0.36f) else iosColors.separator.copy(alpha = 0.5f),
-                shape = CircleShape
-            )
+            .background(resolvedBg)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {

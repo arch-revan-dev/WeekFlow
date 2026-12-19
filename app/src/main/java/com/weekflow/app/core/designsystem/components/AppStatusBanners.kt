@@ -1,8 +1,6 @@
 package com.weekflow.app.core.designsystem.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -38,7 +35,6 @@ import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.weekFlowCardSurface
-import com.weekflow.app.domain.model.AppSurfaceStyle
 
 /**
  * Refined, surface-aware date return bar shown when the user navigates away from today.
@@ -53,10 +49,9 @@ fun DateReturnBanner(
     val surfaceStyle = LocalAppSurfaceStyle.current
     val haptic = LocalHapticFeedback.current
     val isDark = iosColors.isDark
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     val solidBg = if (isDark) Color(0xFF1A1E28) else Color(0xFFF3F7FF)
-    val solidBorder = IosBlue.copy(alpha = if (isDark) 0.24f else 0.18f)
 
     Row(
         modifier = modifier
@@ -64,11 +59,11 @@ fun DateReturnBanner(
             .weekFlowCardSurface(
                 shape = shape,
                 solidBackground = solidBg,
-                solidBorderColor = solidBorder,
+                solidBorderColor = null,
                 isDark = isDark,
                 surfaceStyle = surfaceStyle
             )
-            .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -77,25 +72,20 @@ fun DateReturnBanner(
                 .weight(1f)
                 .padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(IosBlue.copy(alpha = if (isDark) 0.16f else 0.11f))
-                    .border(
-                        width = 0.75.dp,
-                        color = IosBlue.copy(alpha = if (isDark) 0.26f else 0.18f),
-                        shape = RoundedCornerShape(8.dp)
-                    ),
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(IosBlue.copy(alpha = if (isDark) 0.18f else 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Event,
                     contentDescription = null,
                     tint = IosBlue,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(15.dp)
                 )
             }
             Text(
@@ -118,7 +108,7 @@ fun DateReturnBanner(
 }
 
 /**
- * Compact, polished "Сегодня" return chip with hairline rim and subtle return icon.
+ * Compact, borderless tonal "Сегодня" return pill with subtle return icon.
  */
 @Composable
 fun TodayPillChip(
@@ -127,26 +117,14 @@ fun TodayPillChip(
 ) {
     val iosColors = LocalIosColors.current
     val isDark = iosColors.isDark
-    val pillShape = RoundedCornerShape(10.dp)
+    val pillShape = RoundedCornerShape(12.dp)
 
     Row(
         modifier = modifier
             .clip(pillShape)
-            .background(
-                Brush.verticalGradient(
-                    colors = if (isDark) {
-                        listOf(IosBlue.copy(alpha = 0.22f), IosBlue.copy(alpha = 0.14f))
-                    } else {
-                        listOf(IosBlue.copy(alpha = 0.14f), IosBlue.copy(alpha = 0.09f))
-                    }
-                )
-            )
-            .border(
-                BorderStroke(0.75.dp, IosBlue.copy(alpha = if (isDark) 0.36f else 0.26f)),
-                pillShape
-            )
+            .background(IosBlue.copy(alpha = if (isDark) 0.20f else 0.12f))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -158,7 +136,7 @@ fun TodayPillChip(
         )
         Text(
             text = "Сегодня",
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = IosBlue,
             maxLines = 1,
@@ -186,13 +164,12 @@ fun AppNoticeBanner(
     val surfaceStyle = LocalAppSurfaceStyle.current
     val haptic = LocalHapticFeedback.current
     val isDark = iosColors.isDark
-    val isGlass = surfaceStyle == AppSurfaceStyle.GLASS
-    val shape = RoundedCornerShape(15.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     val solidBg = if (isDark) {
         Color(0xFF1C1F2A)
     } else {
-        accentColor.copy(alpha = 0.07f)
+        accentColor.copy(alpha = 0.08f)
     }
 
     val clickableMod = if (onClick != null) {
@@ -210,23 +187,12 @@ fun AppNoticeBanner(
             .weekFlowCardSurface(
                 shape = shape,
                 solidBackground = solidBg,
-                solidBorderColor = accentColor.copy(alpha = if (isDark) 0.30f else 0.22f),
+                solidBorderColor = null,
                 isDark = isDark,
                 surfaceStyle = surfaceStyle
             )
-            .then(
-                if (isGlass) {
-                    Modifier.border(
-                        width = 0.75.dp,
-                        color = accentColor.copy(alpha = if (isDark) 0.34f else 0.24f),
-                        shape = shape
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .then(clickableMod)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = 11.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -234,14 +200,9 @@ fun AppNoticeBanner(
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accentColor.copy(alpha = if (isDark) 0.18f else 0.13f))
-                    .border(
-                        width = 0.75.dp,
-                        color = accentColor.copy(alpha = if (isDark) 0.30f else 0.22f),
-                        shape = RoundedCornerShape(10.dp)
-                    ),
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(accentColor.copy(alpha = if (isDark) 0.20f else 0.13f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -277,31 +238,22 @@ fun AppNoticeBanner(
 
             if (!actionLabel.isNullOrBlank() && onActionClick != null) {
                 Spacer(modifier = Modifier.width(8.dp))
-                val btnShape = RoundedCornerShape(10.dp)
+                val btnShape = RoundedCornerShape(12.dp)
                 Box(
                     modifier = Modifier
                         .clip(btnShape)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(accentColor, accentColor.copy(alpha = 0.88f))
-                            )
-                        )
-                        .border(
-                            width = 0.75.dp,
-                            color = Color.White.copy(alpha = 0.24f),
-                            shape = btnShape
-                        )
+                        .background(accentColor)
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onActionClick()
                         }
-                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = actionLabel,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
                         softWrap = false
@@ -313,13 +265,11 @@ fun AppNoticeBanner(
                 Spacer(modifier = Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
-                        .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.70f else 0.85f))
-                        .border(
-                            width = 0.75.dp,
-                            color = iosColors.separator.copy(alpha = 0.45f),
-                            shape = CircleShape
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.09f)
+                            else Color.Black.copy(alpha = 0.06f)
                         )
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -331,7 +281,7 @@ fun AppNoticeBanner(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Скрыть",
                         tint = iosColors.textSecondary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

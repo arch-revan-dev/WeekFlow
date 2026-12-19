@@ -111,8 +111,10 @@ fun LessonSlotCard(
     }
 
     // Style-specific card background and border
+    // Non-outlined styles are borderless in SOLID/FROSTED and keep only a subtle glass rim in GLASS mode.
     val cardBackground: Color
     val cardBorder: BorderStroke?
+    val neutralBadgeBg = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.055f)
 
     when (cardStyle) {
         ScheduleCardStyle.OUTLINED -> {
@@ -121,18 +123,18 @@ fun LessonSlotCard(
                 .compositeOver(baseSurface)
             cardBorder = if (isGlassMode) {
                 BorderStroke(
-                    width = 1.2.dp,
+                    width = 1.1.dp,
                     brush = Brush.verticalGradient(
                         listOf(
-                            activityColor.copy(alpha = if (isDark) 0.68f else 0.56f),
-                            activityColor.copy(alpha = if (isDark) 0.28f else 0.24f)
+                            activityColor.copy(alpha = if (isDark) 0.62f else 0.50f),
+                            activityColor.copy(alpha = if (isDark) 0.24f else 0.20f)
                         )
                     )
                 )
             } else {
                 BorderStroke(
-                    width = 1.6.dp,
-                    color = activityColor.copy(alpha = if (isDark) 0.85f else 0.78f)
+                    width = 1.4.dp,
+                    color = activityColor.copy(alpha = if (isDark) 0.78f else 0.70f)
                 )
             }
         }
@@ -151,10 +153,7 @@ fun LessonSlotCard(
                     )
                 )
             } else {
-                BorderStroke(
-                    width = 1.dp,
-                    color = activityColor.copy(alpha = if (isDark) 0.28f else 0.20f)
-                )
+                null
             }
         }
         ScheduleCardStyle.SOFT_TINT -> {
@@ -163,19 +162,16 @@ fun LessonSlotCard(
                 .compositeOver(baseSurface)
             cardBorder = if (isGlassMode) {
                 BorderStroke(
-                    width = 0.9.dp,
+                    width = 0.85.dp,
                     brush = Brush.verticalGradient(
                         listOf(
-                            activityColor.copy(alpha = if (isDark) 0.48f else 0.36f),
+                            activityColor.copy(alpha = if (isDark) 0.44f else 0.34f),
                             activityColor.copy(alpha = if (isDark) 0.16f else 0.14f)
                         )
                     )
                 )
             } else {
-                BorderStroke(
-                    width = 1.dp,
-                    color = activityColor.copy(alpha = if (isDark) 0.42f else 0.35f)
-                )
+                null
             }
         }
         ScheduleCardStyle.MINIMAL -> {
@@ -196,10 +192,7 @@ fun LessonSlotCard(
                     )
                 )
             } else {
-                BorderStroke(
-                    width = 1.dp,
-                    color = if (isDark) Color(0xFF3A3A42) else Color(0xFFE2E2EC)
-                )
+                null
             }
         }
     }
@@ -278,17 +271,12 @@ fun LessonSlotCard(
                 // Left time block tailored to each card style
                 when (cardStyle) {
                     ScheduleCardStyle.OUTLINED -> {
-                        // Outlined style: Weeklie-inspired capsule badge with crisp border
+                        // Outlined style: Clean borderless tinted time capsule
                         Column(
                             modifier = Modifier
                                 .width(66.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(activityColor.copy(alpha = if (isDark) 0.18f else 0.11f))
-                                .border(
-                                    width = 1.dp,
-                                    color = activityColor.copy(alpha = if (isDark) 0.38f else 0.26f),
-                                    shape = RoundedCornerShape(10.dp)
-                                )
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -422,9 +410,9 @@ fun LessonSlotCard(
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
                                         if (cardStyle == ScheduleCardStyle.MINIMAL) {
-                                            if (isDark) Color(0xFF34343C) else Color(0xFFEBEBF2)
+                                            neutralBadgeBg
                                         } else {
-                                            activityColor.copy(alpha = if (isDark) 0.22f else 0.14f)
+                                            activityColor.copy(alpha = if (isDark) 0.20f else 0.12f)
                                         }
                                     )
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -442,7 +430,7 @@ fun LessonSlotCard(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isDark) Color(0xFF34343C) else Color(0xFFEBEBF2))
+                                    .background(neutralBadgeBg)
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
@@ -463,25 +451,14 @@ fun LessonSlotCard(
                             val isMinimal = cardStyle == ScheduleCardStyle.MINIMAL
                             val pillColor = if (isMinimal) iosColors.textPrimary else activityColor
                             val pillBg = if (isMinimal) {
-                                if (isDark) Color(0xFF34343C) else Color(0xFFEBEBF2)
+                                neutralBadgeBg
                             } else {
-                                activityColor.copy(alpha = if (isDark) 0.22f else 0.14f)
+                                activityColor.copy(alpha = if (isDark) 0.20f else 0.12f)
                             }
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(pillBg)
-                                    .then(
-                                        if (cardStyle == ScheduleCardStyle.OUTLINED) {
-                                            Modifier.border(
-                                                width = 0.8.dp,
-                                                color = activityColor.copy(alpha = if (isDark) 0.42f else 0.30f),
-                                                shape = RoundedCornerShape(6.dp)
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -555,6 +532,7 @@ fun LessonSlotCard(
                 }
 
                 // Top right actions: Workout Play (HEALTH only) / Focus timer + Add Task icon button
+                val quickActionBg = activityColor.copy(alpha = if (isDark) 0.20f else 0.12f)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -562,9 +540,9 @@ fun LessonSlotCard(
                     if (appProfile.supportsWorkouts && onStartInteractiveSession != null) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(30.dp)
                                 .clip(CircleShape)
-                                .background(activityColor.copy(alpha = if (isDark) 0.22f else 0.14f))
+                                .background(quickActionBg)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onStartInteractiveSession()
@@ -581,9 +559,9 @@ fun LessonSlotCard(
                     } else if (onStartFocusTimer != null) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(30.dp)
                                 .clip(CircleShape)
-                                .background(activityColor.copy(alpha = if (isDark) 0.20f else 0.12f))
+                                .background(quickActionBg)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onStartFocusTimer()
@@ -594,16 +572,16 @@ fun LessonSlotCard(
                                 imageVector = Icons.Rounded.HourglassTop,
                                 contentDescription = "Фокус-таймер",
                                 tint = activityColor,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
-                            .background(activityColor.copy(alpha = if (isDark) 0.20f else 0.12f))
+                            .background(quickActionBg)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onAddTaskClick()
@@ -748,7 +726,7 @@ fun LessonSlotCard(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(5.dp))
-                                        .background(if (isDark) Color(0xFF34343C) else Color(0xFFEBEBF2))
+                                        .background(neutralBadgeBg)
                                         .padding(horizontal = 5.dp, vertical = 1.dp)
                                 ) {
                                     Text(

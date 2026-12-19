@@ -5,9 +5,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +40,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -210,16 +207,12 @@ fun CalendarScreen(
                             modifier = Modifier
                                 .widthIn(max = 135.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(presetColor.copy(alpha = 0.14f))
-                                .border(
-                                    BorderStroke(1.dp, presetColor.copy(alpha = 0.4f)),
-                                    RoundedCornerShape(10.dp)
-                                )
+                                .background(presetColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     showPresetSheet = true
                                 }
-                                .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -247,54 +240,71 @@ fun CalendarScreen(
                 },
                 actions = {
                     val isDayList = calendarViewMode == ScheduleViewMode.DAY_LIST
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (isDayList) viewModel.onPreviousMonth() else viewModel.onPreviousWeek()
-                        },
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = if (isDayList) "Предыдущий месяц" else "Предыдущая неделя",
-                            tint = IosBlue
-                        )
+                    val neutralBtnBg = if (iosColors.isDark) {
+                        Color.White.copy(alpha = 0.08f)
+                    } else {
+                        Color.Black.copy(alpha = 0.055f)
                     }
 
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (isDayList) viewModel.onNextMonth() else viewModel.onNextWeek()
-                        },
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = if (isDayList) "Следующий месяц" else "Следующая неделя",
-                            tint = IosBlue
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(2.dp))
-
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onAddNewEvent(uiState.selectedDate.toString())
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(end = 10.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
                                 .clip(CircleShape)
-                                .background(IosBlue),
+                                .background(neutralBtnBg)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (isDayList) viewModel.onPreviousMonth() else viewModel.onPreviousWeek()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                contentDescription = if (isDayList) "Предыдущий месяц" else "Предыдущая неделя",
+                                tint = iosColors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(neutralBtnBg)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (isDayList) viewModel.onNextMonth() else viewModel.onNextWeek()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = if (isDayList) "Следующий месяц" else "Следующая неделя",
+                                tint = iosColors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(IosBlue)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onAddNewEvent(uiState.selectedDate.toString())
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Добавить событие",
                                 tint = Color.White,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -566,7 +576,10 @@ private fun CalendarDayListBody(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
-                .background(iosColors.card.copy(alpha = 0.7f))
+                .background(
+                    if (iosColors.isDark) Color.White.copy(alpha = 0.08f)
+                    else Color.Black.copy(alpha = 0.055f)
+                )
                 .padding(horizontal = 12.dp, vertical = 3.dp)
         ) {
             Box(

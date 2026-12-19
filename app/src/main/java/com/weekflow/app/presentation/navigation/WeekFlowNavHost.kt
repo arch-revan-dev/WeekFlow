@@ -963,7 +963,7 @@ private fun ClassicDockedBottomBar(
                                 .size(width = 44.dp, height = 24.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isSelected) IosBlue.copy(alpha = 0.15f)
+                                    if (isSelected) IosBlue.copy(alpha = if (iosColors.isDark) 0.20f else 0.12f)
                                     else Color.Transparent
                                 ),
                             contentAlignment = Alignment.Center
@@ -1012,54 +1012,46 @@ private fun FloatingCapsuleBottomBar(
     val innerPillShape = RoundedCornerShape(23.dp)
 
     val useBlur = surfaceStyle != AppSurfaceStyle.SOLID
+    val isGlass = surfaceStyle == AppSurfaceStyle.GLASS
     val capsuleBlurStyle = remember(surfaceStyle, isDark, iosColors.card) {
         val tint = when {
-            surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Color(0xFF191C24).copy(alpha = 0.58f)
-            surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Color(0xFFFFFFFF).copy(alpha = 0.64f)
+            isGlass && isDark -> Color(0xFF191C24).copy(alpha = 0.58f)
+            isGlass && !isDark -> Color(0xFFFFFFFF).copy(alpha = 0.64f)
             isDark -> Color(0xFF15161B).copy(alpha = 0.72f)
             else -> Color(0xFFF8F9FC).copy(alpha = 0.78f)
         }
         HazeStyle(
             backgroundColor = if (isDark) Color(0xFF14151A) else Color(0xFFF6F7FA),
             tint = HazeTint(tint),
-            blurRadius = if (surfaceStyle == AppSurfaceStyle.GLASS) 26.dp else 20.dp,
-            noiseFactor = if (surfaceStyle == AppSurfaceStyle.GLASS) 0.045f else 0.03f
+            blurRadius = if (isGlass) 26.dp else 20.dp,
+            noiseFactor = if (isGlass) 0.045f else 0.03f
         )
     }
 
-    val capsuleRim = when {
-        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
-        )
-        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.96f), Color.Black.copy(alpha = 0.08f))
-        )
-        surfaceStyle == AppSurfaceStyle.FROSTED && isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.04f))
-        )
-        surfaceStyle == AppSurfaceStyle.FROSTED && !isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.90f), Color.Black.copy(alpha = 0.07f))
-        )
-        isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.04f))
-        )
-        else -> Brush.verticalGradient(
-            listOf(Color.Black.copy(alpha = 0.06f), Color.Black.copy(alpha = 0.08f))
-        )
-    }
+    val glassCapsuleRim = if (isGlass) {
+        if (isDark) {
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.96f), Color.Black.copy(alpha = 0.08f))
+            )
+        }
+    } else null
 
     val activePillFill = when {
-        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.07f))
+        isGlass && isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.08f))
         )
-        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.94f), IosBlue.copy(alpha = 0.10f))
+        isGlass && !isDark -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.92f), IosBlue.copy(alpha = 0.10f))
         )
         surfaceStyle == AppSurfaceStyle.FROSTED && isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.08f))
+            listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.09f))
         )
         surfaceStyle == AppSurfaceStyle.FROSTED && !isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.88f), Color(0xFFEBF2FF).copy(alpha = 0.85f))
+            listOf(IosBlue.copy(alpha = 0.12f), IosBlue.copy(alpha = 0.09f))
         )
         isDark -> Brush.verticalGradient(
             listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.10f))
@@ -1069,22 +1061,7 @@ private fun FloatingCapsuleBottomBar(
         )
     }
 
-    val activePillRim = when {
-        surfaceStyle == AppSurfaceStyle.GLASS && isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f))
-        )
-        surfaceStyle == AppSurfaceStyle.GLASS && !isDark -> Brush.verticalGradient(
-            listOf(Color.White, IosBlue.copy(alpha = 0.16f))
-        )
-        isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)
-        )
-        else -> Brush.verticalGradient(
-            listOf(IosBlue.copy(alpha = 0.14f), IosBlue.copy(alpha = 0.06f))
-        )
-    }
-
-    val topSheenOverlay = if (surfaceStyle == AppSurfaceStyle.GLASS) {
+    val topSheenOverlay = if (isGlass) {
         Brush.verticalGradient(
             colors = if (isDark) {
                 listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)
@@ -1121,10 +1098,12 @@ private fun FloatingCapsuleBottomBar(
                     else Modifier.background(solidCapsuleBg)
                 )
                 .then(if (topSheenOverlay != null) Modifier.background(topSheenOverlay) else Modifier)
-                .border(
-                    width = if (surfaceStyle == AppSurfaceStyle.GLASS) 0.85.dp else 0.6.dp,
-                    brush = capsuleRim,
-                    shape = capsuleShape
+                .then(
+                    if (glassCapsuleRim != null) {
+                        Modifier.border(width = 0.85.dp, brush = glassCapsuleRim, shape = capsuleShape)
+                    } else {
+                        Modifier
+                    }
                 )
                 .padding(4.dp)
         ) {
@@ -1139,7 +1118,7 @@ private fun FloatingCapsuleBottomBar(
                     label = "CapsulePillOffset"
                 )
 
-                // Sliding selection pill
+                // Sliding selection pill (clean borderless tonal fill)
                 Box(
                     modifier = Modifier
                         .offset(x = pillOffsetX)
@@ -1147,7 +1126,6 @@ private fun FloatingCapsuleBottomBar(
                         .fillMaxHeight()
                         .clip(innerPillShape)
                         .background(activePillFill)
-                        .border(width = 0.6.dp, brush = activePillRim, shape = innerPillShape)
                 )
 
                 Row(
@@ -1230,10 +1208,10 @@ private fun FloatingCapsuleBottomBar(
                     )
                     .then(if (topSheenOverlay != null) Modifier.background(topSheenOverlay) else Modifier)
                     .then(
-                        if (useBlur) {
+                        if (glassCapsuleRim != null) {
                             Modifier.border(
-                                width = if (surfaceStyle == AppSurfaceStyle.GLASS) 0.85.dp else 0.6.dp,
-                                brush = capsuleRim,
+                                width = 0.85.dp,
+                                brush = glassCapsuleRim,
                                 shape = CircleShape
                             )
                         } else {

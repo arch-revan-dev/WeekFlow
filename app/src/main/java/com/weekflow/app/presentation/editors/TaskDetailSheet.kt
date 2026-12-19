@@ -72,7 +72,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
@@ -126,6 +125,7 @@ fun TaskDetailSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -182,7 +182,7 @@ fun TaskDetailSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Clean top bar: Status Badge + single sleek Close button
+            // Clean top bar: Status Badge + single sleek borderless Close button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -196,19 +196,14 @@ fun TaskDetailSheet(
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(statusColor.copy(alpha = 0.12f))
-                        .border(
-                            width = 0.75.dp,
-                            color = statusColor.copy(alpha = 0.24f),
-                            shape = RoundedCornerShape(9.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.5.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(statusColor.copy(alpha = if (isDark) 0.18f else 0.11f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = statusLabel,
                         fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = statusColor,
                         maxLines = 1
                     )
@@ -218,13 +213,14 @@ fun TaskDetailSheet(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(iosColors.cardSecondary.copy(alpha = if (iosColors.isDark) 0.72f else 0.85f))
-                        .border(
-                            width = 0.75.dp,
-                            color = iosColors.separator.copy(alpha = 0.5f),
-                            shape = CircleShape
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.09f)
+                            else Color.Black.copy(alpha = 0.06f)
                         )
-                        .clickable { onDismiss() },
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDismiss()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -240,8 +236,8 @@ fun TaskDetailSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(iosColors.cardSecondary.copy(alpha = if (iosColors.isDark) 0.55f else 0.7f))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.58f else 0.74f))
                     .padding(14.dp),
                 verticalAlignment = Alignment.Top
             ) {
@@ -298,8 +294,8 @@ fun TaskDetailSheet(
                     linkedActivity?.let { act ->
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(activityColor.copy(alpha = 0.12f))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(activityColor.copy(alpha = if (isDark) 0.16f else 0.11f))
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Row(
@@ -338,9 +334,13 @@ fun TaskDetailSheet(
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (isOverdue) IosRed.copy(alpha = 0.12f) else iosColors.cardSecondary
+                                    when {
+                                        isOverdue -> IosRed.copy(alpha = if (isDark) 0.16f else 0.11f)
+                                        isDueToday -> IosOrange.copy(alpha = if (isDark) 0.16f else 0.11f)
+                                        else -> iosColors.cardSecondary
+                                    }
                                 )
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
@@ -375,8 +375,8 @@ fun TaskDetailSheet(
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(priorityColor.copy(alpha = 0.12f))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(priorityColor.copy(alpha = if (isDark) 0.16f else 0.11f))
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Row(
@@ -430,7 +430,7 @@ fun TaskDetailSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(iosColors.cardSecondary)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -479,7 +479,7 @@ fun TaskDetailSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(iosColors.cardSecondary)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -536,7 +536,7 @@ fun TaskDetailSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(iosColors.card)
                                     .clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -591,16 +591,20 @@ fun TaskDetailSheet(
                                 }
                             }
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
+                    val canAddSubtask = newSubtaskText.isNotBlank()
                     Box(
                         modifier = Modifier
                             .size(46.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(IosBlue)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (canAddSubtask) IosBlue
+                                else IosBlue.copy(alpha = if (isDark) 0.18f else 0.12f)
+                            )
                             .clickable {
-                                if (newSubtaskText.isNotBlank()) {
+                                if (canAddSubtask) {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     val updated = task.subtasks + SubtaskItem(title = newSubtaskText.trim())
                                     onUpdateTask(task.copy(subtasks = updated))
@@ -612,39 +616,27 @@ fun TaskDetailSheet(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = "Добавить",
-                            tint = Color.White,
+                            tint = if (canAddSubtask) Color.White else IosBlue,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                 }
             }
 
-            // Primary bottom CTA with soft gradient & top-lit sheen
-            val primaryColor = if (task.isCompleted) IosOrange else IosBlue
-            val ctaShape = RoundedCornerShape(14.dp)
+            // Primary bottom CTA: sleek borderless solid or tonal pill
+            val ctaShape = RoundedCornerShape(16.dp)
+            val ctaBg = if (task.isCompleted) {
+                IosBlue.copy(alpha = if (isDark) 0.18f else 0.12f)
+            } else {
+                IosBlue
+            }
+            val ctaContentColor = if (task.isCompleted) IosBlue else Color.White
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
                     .clip(ctaShape)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                primaryColor,
-                                primaryColor.copy(alpha = 0.88f)
-                            )
-                        )
-                    )
-                    .border(
-                        width = 0.75.dp,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.28f),
-                                Color.Transparent
-                            )
-                        ),
-                        shape = ctaShape
-                    )
+                    .background(ctaBg)
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onToggleCompleted()
@@ -658,15 +650,15 @@ fun TaskDetailSheet(
                     Icon(
                         imageVector = if (task.isCompleted) Icons.Rounded.Replay else Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = ctaContentColor,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(7.dp))
                     Text(
                         text = if (task.isCompleted) "Вернуть" else "Выполнено",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ctaContentColor,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -685,6 +677,7 @@ internal fun TaskAttachmentsSection(
     modifier: Modifier = Modifier
 ) {
     val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     var previewImageAttachment by remember { mutableStateOf<TaskAttachment?>(null) }
@@ -692,7 +685,7 @@ internal fun TaskAttachmentsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(iosColors.cardSecondary)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -722,13 +715,13 @@ internal fun TaskAttachmentsSection(
 
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(IosBlue.copy(alpha = 0.12f))
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f))
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onAddClick()
                     }
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -752,7 +745,7 @@ internal fun TaskAttachmentsSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(iosColors.card)
                     .clickable {
                         if (isImage) {
@@ -795,6 +788,7 @@ internal fun TaskAttachmentsSection(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
+                            .background(IosBlue.copy(alpha = if (isDark) 0.16f else 0.10f))
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 TaskAttachmentHelper.copyImageToClipboard(context, att)
@@ -805,15 +799,19 @@ internal fun TaskAttachmentsSection(
                             imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = "Копировать фото",
                             tint = IosBlue,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                 }
                 Box(
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.08f)
+                            else Color.Black.copy(alpha = 0.05f)
+                        )
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onRemoveAttachment(att)

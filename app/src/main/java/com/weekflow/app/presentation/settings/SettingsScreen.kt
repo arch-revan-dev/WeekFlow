@@ -50,14 +50,10 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -137,6 +133,7 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val undoSnapshot by viewModel.lastUndoSnapshot.collectAsState()
     val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
@@ -868,12 +865,18 @@ fun SettingsScreen(
                     )
                 }
                 items(uiState.vacations, key = { "vac_${it.id}" }) { vac ->
+                    val cardShape = RoundedCornerShape(16.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(iosColors.card)
-                            .padding(14.dp)
+                            .weekFlowCardSurface(
+                                shape = cardShape,
+                                solidBackground = iosColors.card,
+                                solidBorderColor = null,
+                                isDark = iosColors.isDark,
+                                surfaceStyle = surfaceStyle
+                            )
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -893,11 +896,23 @@ fun SettingsScreen(
                                     color = iosColors.textSecondary
                                 )
                             }
-                            IconButton(onClick = { viewModel.deleteVacation(vac.id) }) {
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(IosRed.copy(alpha = if (iosColors.isDark) 0.16f else 0.10f))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        viewModel.deleteVacation(vac.id)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
                                     contentDescription = "Удалить",
-                                    tint = IosRed
+                                    tint = IosRed,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -923,10 +938,10 @@ fun SettingsScreen(
                     )
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(IosBlue.copy(alpha = 0.12f))
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f))
                             .clickable { onAddNewActivity() }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(
                             text = "+ ${activeProfile.subjectTerm}",
@@ -940,13 +955,19 @@ fun SettingsScreen(
 
             items(uiState.activities, key = { "act_${it.id}" }) { act ->
                 val actColor = ColorParser.parseHexColor(act.colorHex)
+                val cardShape = RoundedCornerShape(16.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(iosColors.card)
+                        .weekFlowCardSurface(
+                            shape = cardShape,
+                            solidBackground = iosColors.card,
+                            solidBorderColor = null,
+                            isDark = iosColors.isDark,
+                            surfaceStyle = surfaceStyle
+                        )
                         .clickable { onEditActivity(act.id) }
-                        .padding(12.dp)
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -984,11 +1005,23 @@ fun SettingsScreen(
                             }
                         }
 
-                        IconButton(onClick = { viewModel.deleteActivity(act.id) }) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(IosRed.copy(alpha = if (iosColors.isDark) 0.16f else 0.10f))
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.deleteActivity(act.id)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Delete,
                                 contentDescription = "Удалить",
-                                tint = iosColors.textSecondary.copy(alpha = 0.6f)
+                                tint = IosRed,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -1001,21 +1034,25 @@ fun SettingsScreen(
     if (showProfileDialog) {
         AlertDialog(
             onDismissRequest = { showProfileDialog = false },
-            title = { Text("Профиль пресета «${uiState.activePreset.name}»") },
+            containerColor = iosColors.card,
+            title = { Text("Профиль пресета «${uiState.activePreset.name}»", color = iosColors.textPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppProfile.entries.forEach { profile ->
                         val isSelected = uiState.activePreset.appProfile == profile
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) IosBlue.copy(alpha = 0.12f) else Color.Transparent)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f)
+                                    else Color.Transparent
+                                )
                                 .clickable {
                                     viewModel.onProfileChanged(profile)
                                     showProfileDialog = false
                                 }
-                                .padding(12.dp),
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -1033,9 +1070,10 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showProfileDialog = false }) {
-                    Text("Закрыть")
-                }
+                SettingsDialogPillButton(
+                    text = "Закрыть",
+                    onClick = { showProfileDialog = false }
+                )
             }
         )
     }
@@ -1044,21 +1082,25 @@ fun SettingsScreen(
     if (showThemeDialog) {
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
-            title = { Text("Тема оформления") },
+            containerColor = iosColors.card,
+            title = { Text("Тема оформления", color = iosColors.textPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppThemeMode.entries.forEach { theme ->
                         val isSelected = uiState.preferences.themeMode == theme
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) IosBlue.copy(alpha = 0.12f) else Color.Transparent)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f)
+                                    else Color.Transparent
+                                )
                                 .clickable {
                                     viewModel.onThemeChanged(theme)
                                     showThemeDialog = false
                                 }
-                                .padding(12.dp),
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -1076,9 +1118,10 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) {
-                    Text("Закрыть")
-                }
+                SettingsDialogPillButton(
+                    text = "Закрыть",
+                    onClick = { showThemeDialog = false }
+                )
             }
         )
     }
@@ -1130,7 +1173,8 @@ fun SettingsScreen(
 
         AlertDialog(
             onDismissRequest = { showAddVacationDialog = false },
-            title = { Text("Добавить каникулы") },
+            containerColor = iosColors.card,
+            title = { Text("Добавить каникулы", color = iosColors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -1155,21 +1199,23 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(
+                SettingsDialogPillButton(
+                    text = "Сохранить",
+                    isPrimary = true,
+                    enabled = vacTitle.isNotBlank() && vacStart.isNotBlank() && vacEnd.isNotBlank(),
                     onClick = {
                         if (vacTitle.isNotBlank() && vacStart.isNotBlank() && vacEnd.isNotBlank()) {
                             viewModel.addVacation(vacTitle.trim(), vacStart.trim(), vacEnd.trim())
                             showAddVacationDialog = false
                         }
                     }
-                ) {
-                    Text("Сохранить")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showAddVacationDialog = false }) {
-                    Text("Отмена")
-                }
+                SettingsDialogPillButton(
+                    text = "Отмена",
+                    onClick = { showAddVacationDialog = false }
+                )
             }
         )
     }
@@ -1178,7 +1224,8 @@ fun SettingsScreen(
     if (uiState.isImportDialogVisible) {
         AlertDialog(
             onDismissRequest = { viewModel.closeImportDialog() },
-            title = { Text("Импорт расписания") },
+            containerColor = iosColors.card,
+            title = { Text("Импорт расписания", color = iosColors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
@@ -1196,8 +1243,8 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(IosGreen.copy(alpha = 0.12f))
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(IosGreen.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                                     .padding(10.dp)
                             ) {
                                 Column {
@@ -1219,8 +1266,8 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(IosRed.copy(alpha = 0.12f))
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(IosRed.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                                     .padding(10.dp)
                             ) {
                                 Text(
@@ -1233,46 +1280,101 @@ fun SettingsScreen(
                         null -> {}
                     }
 
-                    // Mode selection: Replace vs Merge
-                    Column {
+                    // Mode selection: Replace vs Merge (borderless tonal rows)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "Режим импорта:",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = iosColors.textSecondary
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(
-                                selected = uiState.selectedImportMode == ImportMode.REPLACE,
-                                onClick = { viewModel.setImportMode(ImportMode.REPLACE) },
-                                colors = RadioButtonDefaults.colors(selectedColor = IosBlue)
-                            )
-                            Text(text = "Заменить всё", fontSize = 13.sp)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(
-                                selected = uiState.selectedImportMode == ImportMode.MERGE,
-                                onClick = { viewModel.setImportMode(ImportMode.MERGE) },
-                                colors = RadioButtonDefaults.colors(selectedColor = IosBlue)
-                            )
-                            Text(text = "Объединить (Upsert)", fontSize = 13.sp)
+                        val neutralRowBg = if (iosColors.isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f)
+                        val selectedRowBg = IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f)
+                        listOf(
+                            ImportMode.REPLACE to "Заменить всё",
+                            ImportMode.MERGE to "Объединить (Upsert)"
+                        ).forEach { (mode, label) ->
+                            val isSelected = uiState.selectedImportMode == mode
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSelected) selectedRowBg else neutralRowBg)
+                                    .clickable { viewModel.setImportMode(mode) }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) IosBlue else iosColors.textPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = IosBlue,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = { viewModel.executeImport() },
-                    enabled = uiState.importValidationResult is ValidationResult.Success
-                ) {
-                    Text("Импортировать")
-                }
+                SettingsDialogPillButton(
+                    text = "Импортировать",
+                    isPrimary = true,
+                    enabled = uiState.importValidationResult is ValidationResult.Success,
+                    onClick = { viewModel.executeImport() }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.closeImportDialog() }) {
-                    Text("Отмена")
-                }
+                SettingsDialogPillButton(
+                    text = "Отмена",
+                    onClick = { viewModel.closeImportDialog() }
+                )
             }
+        )
+    }
+}
+
+@Composable
+private fun SettingsDialogPillButton(
+    text: String,
+    onClick: () -> Unit,
+    isPrimary: Boolean = false,
+    enabled: Boolean = true
+) {
+    val iosColors = LocalIosColors.current
+    val bgColor = when {
+        isPrimary && enabled -> IosBlue
+        isPrimary -> IosBlue.copy(alpha = if (iosColors.isDark) 0.30f else 0.35f)
+        iosColors.isDark -> Color.White.copy(alpha = 0.08f)
+        else -> Color.Black.copy(alpha = 0.055f)
+    }
+    val textColor = when {
+        isPrimary && enabled -> Color.White
+        isPrimary -> Color.White.copy(alpha = 0.6f)
+        else -> iosColors.textPrimary
+    }
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(bgColor)
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = textColor
         )
     }
 }
@@ -1284,7 +1386,7 @@ fun SettingsSection(
 ) {
     val iosColors = LocalIosColors.current
     val surfaceStyle = LocalAppSurfaceStyle.current
-    val sectionShape = RoundedCornerShape(14.dp)
+    val sectionShape = RoundedCornerShape(16.dp)
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -1368,9 +1470,9 @@ fun SettingsButtonRow(
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(iconTint.copy(alpha = 0.14f)),
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(iconTint.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -1448,10 +1550,10 @@ fun SettingsSwitchRow(
             if (!trailingBadge.isNullOrBlank() && onTrailingBadgeClick != null) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(IosBlue.copy(alpha = 0.14f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f))
                         .clickable { onTrailingBadgeClick() }
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = trailingBadge,

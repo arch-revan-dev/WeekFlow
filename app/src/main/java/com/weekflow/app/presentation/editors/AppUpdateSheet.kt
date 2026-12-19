@@ -1,18 +1,15 @@
 package com.weekflow.app.presentation.editors
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,13 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -110,14 +105,9 @@ fun AppUpdateSheet(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(40.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(IosGreen.copy(alpha = if (isDark) 0.18f else 0.12f))
-                            .border(
-                                width = 0.75.dp,
-                                color = IosGreen.copy(alpha = 0.30f),
-                                shape = RoundedCornerShape(12.dp)
-                            ),
+                            .background(IosGreen.copy(alpha = if (isDark) 0.18f else 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -150,8 +140,10 @@ fun AppUpdateSheet(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.72f else 0.85f))
-                        .border(0.75.dp, iosColors.separator.copy(alpha = 0.5f), CircleShape)
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.09f)
+                            else Color.Black.copy(alpha = 0.06f)
+                        )
                         .clickable { onDismiss() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -234,10 +226,12 @@ fun AppUpdateSheet(
                         metaParts.forEach { chip ->
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(iosColors.cardSecondary)
-                                    .border(0.75.dp, iosColors.separator.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (isDark) Color.White.copy(alpha = 0.08f)
+                                        else Color.Black.copy(alpha = 0.055f)
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Text(
                                     text = chip,
@@ -254,10 +248,9 @@ fun AppUpdateSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.58f else 0.72f))
-                        .border(0.75.dp, iosColors.separator.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                        .padding(14.dp),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.62f else 0.75f))
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -310,10 +303,9 @@ fun AppUpdateSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(IosBlue.copy(alpha = 0.08f))
-                            .border(0.75.dp, IosBlue.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
-                            .padding(12.dp),
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(IosBlue.copy(alpha = if (isDark) 0.14f else 0.09f))
+                            .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
@@ -373,15 +365,8 @@ fun AppUpdateSheet(
                         .height(50.dp)
                         .clip(ctaShape)
                         .background(
-                            Brush.verticalGradient(
-                                colors = if (isDownloading) {
-                                    listOf(IosBlue.copy(alpha = 0.55f), IosBlue.copy(alpha = 0.45f))
-                                } else {
-                                    listOf(IosBlue, IosBlue.copy(alpha = 0.88f))
-                                }
-                            )
+                            if (isDownloading) IosBlue.copy(alpha = 0.50f) else IosBlue
                         )
-                        .border(0.75.dp, Color.White.copy(alpha = 0.24f), ctaShape)
                         .clickable(enabled = !isDownloading) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             when {
@@ -412,23 +397,77 @@ fun AppUpdateSheet(
                 }
 
                 // Secondary actions row
+                val neutralPillBg = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.055f)
+                val pillShape = RoundedCornerShape(12.dp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { onOpenReleasePage(info.releaseHtmlUrl) }) {
-                        Text("Полный changelog", fontSize = 12.5.sp, color = IosBlue)
+                    Box(
+                        modifier = Modifier
+                            .clip(pillShape)
+                            .background(IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f))
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenReleasePage(info.releaseHtmlUrl)
+                            }
+                            .padding(horizontal = 11.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Полный changelog",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IosBlue,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-                    Row {
-                        TextButton(onClick = {
-                            onSkipVersion(info.versionName)
-                            onDismiss()
-                        }) {
-                            Text("Пропустить", fontSize = 12.5.sp, color = iosColors.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(pillShape)
+                                .background(neutralPillBg)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSkipVersion(info.versionName)
+                                    onDismiss()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Пропустить",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = iosColors.textSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
-                        TextButton(onClick = onDismiss) {
-                            Text("Позже", fontSize = 12.5.sp, color = iosColors.textPrimary)
+                        Box(
+                            modifier = Modifier
+                                .clip(pillShape)
+                                .background(
+                                    if (isDark) Color.White.copy(alpha = 0.11f)
+                                    else Color.Black.copy(alpha = 0.075f)
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDismiss()
+                                }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Позже",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = iosColors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -436,7 +475,7 @@ fun AppUpdateSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(50.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(IosBlue)
                         .clickable {
@@ -447,8 +486,8 @@ fun AppUpdateSheet(
                 ) {
                     Text(
                         text = "Проверить ещё раз",
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color.White
                     )
                 }

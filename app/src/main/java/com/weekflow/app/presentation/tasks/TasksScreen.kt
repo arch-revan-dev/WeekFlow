@@ -5,9 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -308,17 +306,13 @@ fun TasksScreen(
                             Box(
                                 modifier = Modifier
                                     .widthIn(min = 78.dp, max = 140.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(presetColor.copy(alpha = 0.14f))
-                                    .border(
-                                        BorderStroke(1.dp, presetColor.copy(alpha = 0.35f)),
-                                        RoundedCornerShape(10.dp)
-                                    )
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(presetColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                                     .clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         showPresetSheet = true
                                     }
-                                    .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -353,7 +347,13 @@ fun TasksScreen(
                                     viewModel.onSearchQueryChanged("")
                                 }
                             },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (showSearchBar) IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f)
+                                    else Color.Transparent
+                                )
                         ) {
                             Icon(
                                 imageVector = if (showSearchBar) Icons.Rounded.Close else Icons.Rounded.Search,
@@ -585,9 +585,9 @@ fun TasksScreen(
                     }
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
-                            .background(priorityColor.copy(alpha = 0.12f))
+                            .background(priorityColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 quickTaskPriority = when (quickTaskPriority) {
@@ -641,20 +641,24 @@ fun TasksScreen(
                     )
 
                     if (quickTaskText.isNotBlank()) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.quickAddTask(quickTaskText, quickTaskPriority)
-                                quickTaskText = ""
-                                focusManager.clearFocus()
-                            },
-                            modifier = Modifier.size(32.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(IosBlue)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.quickAddTask(quickTaskText, quickTaskPriority)
+                                    quickTaskText = ""
+                                    focusManager.clearFocus()
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Send,
                                 contentDescription = "Создать",
-                                tint = IosBlue,
-                                modifier = Modifier.size(18.dp)
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -835,12 +839,13 @@ fun TasksScreen(
                                         )
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(IosRed.copy(alpha = if (iosColors.isDark) 0.16f else 0.10f))
                                                 .clickable {
                                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     viewModel.clearCompletedTasks()
                                                 }
-                                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
@@ -924,6 +929,7 @@ fun TaskSectionHeader(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
+                    .background(color.copy(alpha = if (iosColors.isDark) 0.16f else 0.10f))
                     .clickable { onCopyGroupClick() },
                 contentAlignment = Alignment.Center
             ) {

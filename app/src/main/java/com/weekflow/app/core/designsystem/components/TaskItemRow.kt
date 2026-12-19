@@ -52,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -526,80 +525,35 @@ fun TaskQuickActionBar(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val isDark = iosColors.isDark
-    val isGlass = surfaceStyle == AppSurfaceStyle.GLASS
-    val dockShape = RoundedCornerShape(14.dp)
+    val dockShape = RoundedCornerShape(16.dp)
 
-    val dockModifier = if (isGlass) {
-        val dockFill = if (isDark) {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color(0x66161922),
-                    Color(0x880E1017)
-                )
-            )
-        } else {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color(0x99EEF2FA),
-                    Color(0xBCE6ECF7)
-                )
-            )
+    val dockBg = when (surfaceStyle) {
+        AppSurfaceStyle.GLASS -> {
+            if (isDark) Color(0x4D10131C) else Color(0x88E9EEF7)
         }
-        val dockRim = if (isDark) {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.11f),
-                    Color.White.copy(alpha = 0.03f)
-                )
-            )
-        } else {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.90f),
-                    Color.Black.copy(alpha = 0.06f)
-                )
-            )
+        AppSurfaceStyle.FROSTED -> {
+            if (isDark) Color.White.copy(alpha = 0.055f) else Color.Black.copy(alpha = 0.045f)
         }
-        Modifier
-            .clip(dockShape)
-            .background(dockFill)
-            .border(width = 0.75.dp, brush = dockRim, shape = dockShape)
+        AppSurfaceStyle.SOLID -> {
+            if (isDark) iosColors.cardSecondary.copy(alpha = 0.72f) else iosColors.cardSecondary.copy(alpha = 0.85f)
+        }
+    }
+
+    val neutralTileBg = if (isDark) {
+        Color.White.copy(alpha = 0.08f)
     } else {
-        Modifier
-            .clip(dockShape)
-            .background(
-                iosColors.cardSecondary.copy(alpha = if (isDark) 0.58f else 0.72f)
-            )
-            .border(
-                width = 0.75.dp,
-                color = iosColors.separator.copy(alpha = if (isDark) 0.45f else 0.35f),
-                shape = dockShape
-            )
+        Color.White.copy(alpha = 0.88f)
     }
-
-    val neutralTileBg = when {
-        isGlass && isDark -> Color.White.copy(alpha = 0.06f)
-        isGlass && !isDark -> Color.White.copy(alpha = 0.76f)
-        isDark -> iosColors.card.copy(alpha = 0.72f)
-        else -> Color.White.copy(alpha = 0.88f)
-    }
-    val neutralTileBorder = when {
-        isDark -> Color.White.copy(alpha = 0.07f)
-        else -> Color.Black.copy(alpha = 0.05f)
-    }
-
-    val primaryTileBg = IosBlue.copy(alpha = if (isDark) 0.17f else 0.11f)
-    val primaryTileBorder = IosBlue.copy(alpha = if (isDark) 0.30f else 0.20f)
-
-    val destructiveTileBg = IosRed.copy(alpha = if (isDark) 0.15f else 0.09f)
-    val destructiveTileBorder = IosRed.copy(alpha = if (isDark) 0.28f else 0.18f)
+    val primaryTileBg = IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f)
+    val destructiveTileBg = IosRed.copy(alpha = if (isDark) 0.16f else 0.10f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(dockModifier)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .clip(dockShape)
+            .background(dockBg)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onEditClick != null) {
@@ -610,7 +564,6 @@ fun TaskQuickActionBar(
                 iconTint = IosBlue,
                 labelColor = IosBlue,
                 backgroundColor = primaryTileBg,
-                borderColor = primaryTileBorder,
                 showLabel = showLabels,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -628,7 +581,6 @@ fun TaskQuickActionBar(
             iconTint = iosColors.textPrimary,
             labelColor = iosColors.textSecondary,
             backgroundColor = neutralTileBg,
-            borderColor = neutralTileBorder,
             showLabel = showLabels,
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -650,7 +602,6 @@ fun TaskQuickActionBar(
                 iconTint = IosBlue,
                 labelColor = iosColors.textSecondary,
                 backgroundColor = neutralTileBg,
-                borderColor = neutralTileBorder,
                 showLabel = showLabels,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -666,10 +617,9 @@ fun TaskQuickActionBar(
                 icon = Icons.Rounded.Update,
                 label = "Перенос",
                 contentDescription = "Перенести на следующее занятие",
-                iconTint = IosBlue,
+                iconTint = IosOrange,
                 labelColor = iosColors.textSecondary,
                 backgroundColor = neutralTileBg,
-                borderColor = neutralTileBorder,
                 showLabel = showLabels,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -688,7 +638,6 @@ fun TaskQuickActionBar(
                 iconTint = IosRed,
                 labelColor = IosRed,
                 backgroundColor = destructiveTileBg,
-                borderColor = destructiveTileBorder,
                 showLabel = showLabels,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -709,20 +658,18 @@ private fun TaskActionTile(
     iconTint: Color,
     labelColor: Color,
     backgroundColor: Color,
-    borderColor: Color,
     showLabel: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tileShape = RoundedCornerShape(10.dp)
+    val tileShape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier
-            .height(if (showLabel) 50.dp else 40.dp)
+            .height(if (showLabel) 52.dp else 42.dp)
             .clip(tileShape)
             .background(backgroundColor)
-            .border(width = 0.75.dp, color = borderColor, shape = tileShape)
             .clickable { onClick() }
-            .padding(horizontal = 2.dp),
+            .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         if (showLabel) {
@@ -739,8 +686,8 @@ private fun TaskActionTile(
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = label,
-                    fontSize = 10.sp,
-                    lineHeight = 11.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = labelColor,
                     maxLines = 1,

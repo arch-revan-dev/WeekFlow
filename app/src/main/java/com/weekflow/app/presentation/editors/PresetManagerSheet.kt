@@ -1,9 +1,7 @@
 package com.weekflow.app.presentation.editors
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,17 +25,14 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,6 +89,7 @@ fun PresetManagerSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val haptic = LocalHapticFeedback.current
 
     var editingPreset by remember { mutableStateOf<SchedulePreset?>(null) }
@@ -162,20 +158,32 @@ fun PresetManagerSheet(
                     color = iosColors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(
-                    onClick = {
-                        if (isCreatingNew) {
-                            isCreatingNew = false
-                            editingPreset = null
-                        } else {
-                            onDismiss()
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (isCreatingNew) {
+                                if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+                            } else {
+                                IosBlue.copy(alpha = if (isDark) 0.18f else 0.12f)
+                            }
+                        )
+                        .clickable {
+                            if (isCreatingNew) {
+                                isCreatingNew = false
+                                editingPreset = null
+                            } else {
+                                onDismiss()
+                            }
                         }
-                    }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (isCreatingNew) "Назад" else "Готово",
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = IosBlue
+                        color = if (isCreatingNew) iosColors.textPrimary else IosBlue
                     )
                 }
             }
@@ -193,23 +201,16 @@ fun PresetManagerSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(
-                                    if (isSelected) presetColor.copy(alpha = 0.12f)
+                                    if (isSelected) presetColor.copy(alpha = if (isDark) 0.20f else 0.12f)
                                     else iosColors.cardSecondary
-                                )
-                                .border(
-                                    BorderStroke(
-                                        width = if (isSelected) 1.5.dp else 0.5.dp,
-                                        color = if (isSelected) presetColor else iosColors.separator.copy(alpha = 0.4f)
-                                    ),
-                                    RoundedCornerShape(14.dp)
                                 )
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onSelectPreset(preset)
                                 }
-                                .padding(12.dp)
+                                .padding(13.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
@@ -312,15 +313,22 @@ fun PresetManagerSheet(
 
                                     // Overflow Menu: Edit, Duplicate, Delete
                                     Box {
-                                        IconButton(
-                                            onClick = { menuExpanded = true },
-                                            modifier = Modifier.size(32.dp)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isDark) Color.White.copy(alpha = 0.09f)
+                                                    else Color.Black.copy(alpha = 0.06f)
+                                                )
+                                                .clickable { menuExpanded = true },
+                                            contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.MoreVert,
                                                 contentDescription = "Действия",
                                                 tint = iosColors.textSecondary,
-                                                modifier = Modifier.size(19.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
 
@@ -376,11 +384,11 @@ fun PresetManagerSheet(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         openCreateForm()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = IosBlue),
-                    shape = RoundedCornerShape(12.dp),
+                    colors = iosPrimaryButtonColors(IosBlue),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(50.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
@@ -401,7 +409,7 @@ fun PresetManagerSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(iosColors.cardSecondary)
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
@@ -447,23 +455,16 @@ fun PresetManagerSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isChosenProfile) IosBlue.copy(alpha = 0.14f)
+                                    if (isChosenProfile) IosBlue.copy(alpha = if (isDark) 0.20f else 0.13f)
                                     else iosColors.cardSecondary
-                                )
-                                .border(
-                                    BorderStroke(
-                                        width = if (isChosenProfile) 1.5.dp else 0.dp,
-                                        color = if (isChosenProfile) IosBlue else Color.Transparent
-                                    ),
-                                    RoundedCornerShape(10.dp)
                                 )
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     formProfile = profileOption
                                 }
-                                .padding(horizontal = 12.dp, vertical = 11.dp)
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -501,18 +502,11 @@ fun PresetManagerSheet(
                         val isChosen = emoji == formEmoji
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isChosen) IosBlue.copy(alpha = 0.2f)
+                                    if (isChosen) IosBlue.copy(alpha = if (isDark) 0.28f else 0.18f)
                                     else iosColors.cardSecondary
-                                )
-                                .border(
-                                    BorderStroke(
-                                        width = if (isChosen) 2.dp else 0.dp,
-                                        color = if (isChosen) IosBlue else Color.Transparent
-                                    ),
-                                    RoundedCornerShape(12.dp)
                                 )
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -540,9 +534,9 @@ fun PresetManagerSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(iosColors.cardSecondary)
-                        .padding(12.dp)
+                        .padding(14.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -610,7 +604,7 @@ fun PresetManagerSheet(
                     },
                     enabled = formName.isNotBlank(),
                     colors = iosPrimaryButtonColors(IosBlue),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)

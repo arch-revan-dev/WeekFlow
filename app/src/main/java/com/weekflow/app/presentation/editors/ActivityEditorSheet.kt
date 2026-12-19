@@ -20,14 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +61,7 @@ fun ActivityEditorSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val appProfile = LocalAppProfile.current
 
     var name by remember(initialActivity?.id) { mutableStateOf(initialActivity?.name ?: "") }
@@ -106,8 +104,23 @@ fun ActivityEditorSheet(
                     fontWeight = FontWeight.Bold,
                     color = iosColors.textPrimary
                 )
-                TextButton(onClick = onDismiss) {
-                    Text("Отмена", color = iosColors.textSecondary)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.09f)
+                            else Color.Black.copy(alpha = 0.06f)
+                        )
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Отмена",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = iosColors.textSecondary
+                    )
                 }
             }
 
@@ -143,7 +156,7 @@ fun ActivityEditorSheet(
                     val isSelected = cat == selectedCategory
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(if (isSelected) IosBlue else iosColors.cardSecondary)
                             .clickable {
                                 selectedCategory = cat
@@ -151,7 +164,7 @@ fun ActivityEditorSheet(
                                     selectedColorHex = cat.defaultColorHex
                                 }
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = cat.displayName,
@@ -210,12 +223,12 @@ fun ActivityEditorSheet(
                         val isChosen = defaultType.equals(typeOption, ignoreCase = true)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (isChosen) IosBlue else iosColors.cardSecondary)
                                 .clickable {
                                     defaultType = if (isChosen) "" else typeOption
                                 }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .padding(horizontal = 11.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = typeOption,
@@ -251,7 +264,7 @@ fun ActivityEditorSheet(
                 },
                 enabled = name.isNotBlank(),
                 colors = iosPrimaryButtonColors(IosBlue),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -264,18 +277,36 @@ fun ActivityEditorSheet(
             }
 
             if (initialActivity != null && onDelete != null) {
-                OutlinedButton(
-                    onClick = {
-                        onDelete(initialActivity.id)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = IosRed),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(IosRed.copy(alpha = if (isDark) 0.16f else 0.10f))
+                        .clickable {
+                            onDelete(initialActivity.id)
+                            onDismiss()
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Удалить предмет")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = null,
+                            tint = IosRed,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Удалить предмет",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IosRed
+                        )
+                    }
                 }
             }
         }

@@ -1,9 +1,7 @@
 package com.weekflow.app.presentation.editors
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,16 +26,12 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,6 +80,7 @@ fun EventEditorSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val haptic = LocalHapticFeedback.current
 
     var title by remember(initialEvent?.id, defaultDateIso, defaultStartTime, defaultEndTime, defaultIsAllDay) {
@@ -157,8 +153,23 @@ fun EventEditorSheet(
                     fontWeight = FontWeight.Bold,
                     color = iosColors.textPrimary
                 )
-                TextButton(onClick = onDismiss) {
-                    Text("Отмена", color = iosColors.textSecondary)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.09f)
+                            else Color.Black.copy(alpha = 0.06f)
+                        )
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Отмена",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = iosColors.textSecondary
+                    )
                 }
             }
 
@@ -242,13 +253,8 @@ fun EventEditorSheet(
                     val isSelected = repeatType == type
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (isSelected) IosBlue else iosColors.cardSecondary)
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) IosBlue else iosColors.separator.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(10.dp)
-                            )
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 repeatType = type
@@ -285,7 +291,7 @@ fun EventEditorSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) IosBlue else iosColors.cardSecondary)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -309,8 +315,6 @@ fun EventEditorSheet(
             }
 
             AnimatedVisibility(visible = repeatType != EventRepeatType.NONE) {
-                val endPickerSurface = if (iosColors.isDark) Color(0xFF2C2C2E) else Color(0xFFF2F2F7)
-                val endPickerBorder = if (iosColors.isDark) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
                 val formattedEndText = remember(repeatEndDateIso) {
                     repeatEndDateIso?.let { iso ->
                         runCatching { LocalDate.parse(iso) }.getOrNull()?.let { parsed ->
@@ -321,14 +325,13 @@ fun EventEditorSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(endPickerSurface)
-                        .border(1.dp, endPickerBorder, RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(iosColors.cardSecondary)
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showRepeatEndDatePicker = true
                         }
-                        .padding(start = 12.dp, end = if (repeatEndDateIso != null) 4.dp else 12.dp, top = 10.dp, bottom = 10.dp),
+                        .padding(start = 12.dp, end = if (repeatEndDateIso != null) 8.dp else 12.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -361,18 +364,25 @@ fun EventEditorSheet(
                         }
                     }
                     if (repeatEndDateIso != null) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                repeatEndDateIso = null
-                            },
-                            modifier = Modifier.size(32.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isDark) Color.White.copy(alpha = 0.09f)
+                                    else Color.Black.copy(alpha = 0.06f)
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    repeatEndDateIso = null
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Убрать дату окончания",
                                 tint = iosColors.textSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -434,33 +444,53 @@ fun EventEditorSheet(
 
             // Duplicate button if editing
             if (initialEvent != null) {
-                OutlinedButton(
-                    onClick = {
-                        val duplicated = CalendarEvent(
-                            id = UUID.randomUUID().toString(),
-                            title = "${title.trim()} (копия)",
-                            dateIso = try { LocalDate.parse(dateIso).plusDays(1).toString() } catch (_: Exception) { dateIso },
-                            startTime = if (isAllDay) null else startTime.trim(),
-                            endTime = if (isAllDay) null else endTime.trim(),
-                            isAllDay = isAllDay,
-                            colorHex = colorHex,
-                            location = location.trim(),
-                            description = description.trim(),
-                            category = ActivityCategory.PERSONAL,
-                            presetId = initialEvent.presetId.ifBlank { presetId },
-                            repeatType = EventRepeatType.NONE,
-                            repeatDays = emptyList(),
-                            repeatEndDateIso = null
-                        )
-                        onSave(duplicated)
-                        onDismiss()
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f))
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val duplicated = CalendarEvent(
+                                id = UUID.randomUUID().toString(),
+                                title = "${title.trim()} (копия)",
+                                dateIso = try { LocalDate.parse(dateIso).plusDays(1).toString() } catch (_: Exception) { dateIso },
+                                startTime = if (isAllDay) null else startTime.trim(),
+                                endTime = if (isAllDay) null else endTime.trim(),
+                                isAllDay = isAllDay,
+                                colorHex = colorHex,
+                                location = location.trim(),
+                                description = description.trim(),
+                                category = ActivityCategory.PERSONAL,
+                                presetId = initialEvent.presetId.ifBlank { presetId },
+                                repeatType = EventRepeatType.NONE,
+                                repeatDays = emptyList(),
+                                repeatEndDateIso = null
+                            )
+                            onSave(duplicated)
+                            onDismiss()
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Дублировать на следующий день")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            tint = IosBlue,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Дублировать на следующий день",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IosBlue
+                        )
+                    }
                 }
             }
 
@@ -509,7 +539,7 @@ fun EventEditorSheet(
                 },
                 enabled = title.isNotBlank(),
                 colors = iosPrimaryButtonColors(IosBlue),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -518,18 +548,37 @@ fun EventEditorSheet(
             }
 
             if (initialEvent != null && onDelete != null) {
-                OutlinedButton(
-                    onClick = {
-                        onDelete(initialEvent.id)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = IosRed),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(IosRed.copy(alpha = if (isDark) 0.16f else 0.10f))
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onDelete(initialEvent.id)
+                            onDismiss()
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Удалить событие")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = null,
+                            tint = IosRed,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Удалить событие",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IosRed
+                        )
+                    }
                 }
             }
         }

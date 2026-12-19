@@ -4,9 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,14 +32,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -114,6 +111,7 @@ fun TaskEditorSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val iosColors = LocalIosColors.current
+    val isDark = iosColors.isDark
     val appProfile = LocalAppProfile.current
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -277,6 +275,7 @@ fun TaskEditorSheet(
         onDismissRequest = { dismissAndCleanup() },
         sheetState = sheetState,
         containerColor = iosColors.card,
+        tonalElevation = 0.dp,
         modifier = modifier
     ) {
         Column(
@@ -301,28 +300,50 @@ fun TaskEditorSheet(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (initialTask != null && onDelete != null) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                initialTask.attachments.forEach { TaskAttachmentHelper.deleteLocalFile(it) }
-                                onDelete(initialTask.id)
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(34.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(IosRed.copy(alpha = if (isDark) 0.16f else 0.10f))
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    initialTask.attachments.forEach { TaskAttachmentHelper.deleteLocalFile(it) }
+                                    onDelete(initialTask.id)
+                                    onDismiss()
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = "Удалить",
                                 tint = IosRed,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
-                    TextButton(onClick = { dismissAndCleanup() }) {
-                        Text("Отмена", color = iosColors.textSecondary)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isDark) Color.White.copy(alpha = 0.09f)
+                                else Color.Black.copy(alpha = 0.06f)
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                dismissAndCleanup()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Отмена",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = iosColors.textSecondary
+                        )
                     }
                 }
             }
@@ -338,10 +359,9 @@ fun TaskEditorSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(actColor.copy(alpha = 0.12f))
-                        .border(BorderStroke(1.dp, actColor.copy(alpha = 0.4f)), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(actColor.copy(alpha = if (isDark) 0.16f else 0.11f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -352,22 +372,30 @@ fun TaskEditorSheet(
                         color = iosColors.textPrimary,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showAutoDetectedBanner = false
-                            selectedActivityId = null
-                            linkedSlotId = null
-                            dueDateIso = defaultSmartReferenceDate.toString()
-                            smartLessonMatch = null
-                        },
-                        modifier = Modifier.size(24.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isDark) Color.White.copy(alpha = 0.10f)
+                                else Color.Black.copy(alpha = 0.06f)
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showAutoDetectedBanner = false
+                                selectedActivityId = null
+                                linkedSlotId = null
+                                dueDateIso = defaultSmartReferenceDate.toString()
+                                smartLessonMatch = null
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Сбросить",
                             tint = iosColors.textSecondary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }
@@ -397,33 +425,23 @@ fun TaskEditorSheet(
                 TaskPriority.entries.forEach { p ->
                     val isSelected = p == priority
                     val priorityColor = ColorParser.parseHexColor(p.colorHex)
-                    val activeBorderColor = if (p == TaskPriority.NONE) {
-                        if (iosColors.isDark) Color(0xFFA0A0A8) else Color(0xFF787880)
-                    } else {
-                        priorityColor
-                    }
                     val activeTextColor = if (p == TaskPriority.NONE) iosColors.textPrimary else priorityColor
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(
                                 if (isSelected) {
                                     if (p == TaskPriority.NONE) {
-                                        if (iosColors.isDark) Color(0xFF3E3E44) else Color(0xFFE5E5EC)
+                                        if (isDark) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.09f)
                                     } else {
-                                        priorityColor.copy(alpha = if (iosColors.isDark) 0.22f else 0.16f)
+                                        priorityColor.copy(alpha = if (isDark) 0.24f else 0.15f)
                                     }
                                 } else {
                                     iosColors.cardSecondary
                                 }
-                            )
-                            .border(
-                                width = if (isSelected) 1.5.dp else 0.dp,
-                                color = if (isSelected) activeBorderColor else Color.Transparent,
-                                shape = RoundedCornerShape(8.dp)
                             )
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -444,8 +462,8 @@ fun TaskEditorSheet(
                             Text(
                                 text = p.displayName,
                                 fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) activeTextColor else iosColors.textPrimary
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isSelected) activeTextColor else iosColors.textSecondary
                             )
                         }
                     }
@@ -467,10 +485,10 @@ fun TaskEditorSheet(
                     item {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(iosColors.cardSecondary)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f))
                                 .clickable { onAddNewActivityRequest() }
-                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                                .padding(horizontal = 11.dp, vertical = 8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -495,7 +513,7 @@ fun TaskEditorSheet(
                     val isNoSubject = selectedActivityId == null
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(11.dp))
                             .background(if (isNoSubject) IosBlue else iosColors.cardSecondary)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -503,7 +521,7 @@ fun TaskEditorSheet(
                                 linkedSlotId = null
                                 smartLessonMatch = null
                             }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = "Без привязки",
@@ -520,14 +538,14 @@ fun TaskEditorSheet(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(11.dp))
                             .background(if (isSelected) actColor else iosColors.cardSecondary)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 selectedActivityId = act.id
                                 recalculateSmartLesson(act.id)
                             }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -554,8 +572,8 @@ fun TaskEditorSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(IosBlue.copy(alpha = 0.10f))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(IosBlue.copy(alpha = if (isDark) 0.14f else 0.09f))
                         .padding(12.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -579,6 +597,11 @@ fun TaskEditorSheet(
                         if (match.dueDate != referenceDate) {
                             val isNextSelected = dueDateIso == match.dueDate.toString()
                             val isRefSelected = dueDateIso == referenceDate.toString()
+                            val unselectedPillBg = if (isDark) {
+                                Color.White.copy(alpha = 0.08f)
+                            } else {
+                                Color.White.copy(alpha = 0.85f)
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -586,20 +609,20 @@ fun TaskEditorSheet(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isNextSelected) IosBlue else iosColors.cardSecondary)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isNextSelected) IosBlue else unselectedPillBg)
                                         .clickable {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             dueDateIso = match.dueDate.toString()
                                             linkedSlotId = match.linkedSlotId
                                         }
-                                        .padding(vertical = 6.dp, horizontal = 8.dp),
+                                        .padding(vertical = 8.dp, horizontal = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "Далее • ${DateTimeUtils.formatDateWithDay(match.dueDate)}",
                                         fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = if (isNextSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         color = if (isNextSelected) Color.White else iosColors.textPrimary,
                                         maxLines = 1
                                     )
@@ -607,20 +630,20 @@ fun TaskEditorSheet(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isRefSelected) IosBlue else iosColors.cardSecondary)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isRefSelected) IosBlue else unselectedPillBg)
                                         .clickable {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             dueDateIso = referenceDate.toString()
                                             linkedSlotId = initialSlotId ?: match.linkedSlotId
                                         }
-                                        .padding(vertical = 6.dp, horizontal = 8.dp),
+                                        .padding(vertical = 8.dp, horizontal = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "Этот день • ${DateTimeUtils.formatDateWithDay(referenceDate)}",
                                         fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = if (isRefSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         color = if (isRefSelected) Color.White else iosColors.textPrimary,
                                         maxLines = 1
                                     )
@@ -699,9 +722,9 @@ fun TaskEditorSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(iosColors.cardSecondary)
-                    .padding(12.dp),
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -730,7 +753,7 @@ fun TaskEditorSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(iosColors.card)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -738,7 +761,7 @@ fun TaskEditorSheet(
                                     if (it.id == sub.id) it.copy(isDone = !it.isDone) else it
                                 }
                             }
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -755,11 +778,19 @@ fun TaskEditorSheet(
                             textDecoration = if (sub.isDone) TextDecoration.LineThrough else null,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(
-                            onClick = {
-                                subtasks = subtasks.filterNot { it.id == sub.id }
-                            },
-                            modifier = Modifier.size(24.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isDark) Color.White.copy(alpha = 0.08f)
+                                    else Color.Black.copy(alpha = 0.05f)
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    subtasks = subtasks.filterNot { it.id == sub.id }
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
@@ -790,27 +821,33 @@ fun TaskEditorSheet(
                                 }
                             }
                         ),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
-                    IconButton(
-                        onClick = {
-                            if (newSubtaskText.isNotBlank()) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                subtasks = subtasks + SubtaskItem(title = newSubtaskText.trim())
-                                newSubtaskText = ""
-                            }
-                        },
+                    val canAddSubtask = newSubtaskText.isNotBlank()
+                    Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(IosBlue)
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (canAddSubtask) IosBlue
+                                else IosBlue.copy(alpha = if (isDark) 0.18f else 0.12f)
+                            )
+                            .clickable {
+                                if (canAddSubtask) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    subtasks = subtasks + SubtaskItem(title = newSubtaskText.trim())
+                                    newSubtaskText = ""
+                                }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = "Добавить",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
+                            tint = if (canAddSubtask) Color.White else IosBlue,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -847,12 +884,17 @@ fun TaskEditorSheet(
                 },
                 enabled = title.isNotBlank(),
                 colors = iosPrimaryButtonColors(IosBlue),
-                shape = RoundedCornerShape(12.dp),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    disabledElevation = 0.dp
+                ),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
-                Text("Сохранить", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Сохранить", fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

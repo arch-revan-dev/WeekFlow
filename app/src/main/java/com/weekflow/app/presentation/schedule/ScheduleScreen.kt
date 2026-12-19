@@ -41,16 +41,12 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -75,8 +71,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosRed
+import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.weekFlowCardSurface
 import com.weekflow.app.core.designsystem.components.AppNoticeBanner
 import com.weekflow.app.core.designsystem.components.DateReturnBanner
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
@@ -234,21 +232,17 @@ fun ScheduleScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            // Interactive Preset Pill
+                            // Interactive Preset Pill (borderless tonal tint)
                             Box(
                                 modifier = Modifier
                                     .widthIn(max = 135.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(presetColor.copy(alpha = 0.14f))
-                                    .border(
-                                        BorderStroke(1.dp, presetColor.copy(alpha = 0.4f)),
-                                        RoundedCornerShape(10.dp)
-                                    )
+                                    .background(presetColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
                                     .clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         showPresetSheet = true
                                     }
-                                    .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -292,152 +286,180 @@ fun ScheduleScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.onPreviousWeek()
-                        },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = "Предыдущая неделя",
-                            tint = IosBlue
-                        )
+                    val neutralBtnBg = if (iosColors.isDark) {
+                        Color.White.copy(alpha = 0.08f)
+                    } else {
+                        Color.Black.copy(alpha = 0.055f)
                     }
+                    val activeTintBg = IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f)
 
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.onNextWeek()
-                        },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = "Следующая неделя",
-                            tint = IosBlue
-                        )
-                    }
-
-                    if (onOpenNotificationCenter != null) {
-                        Box {
-                            IconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onOpenNotificationCenter()
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (unreadNotificationsCount > 0) {
-                                        Icons.Rounded.Notifications
-                                    } else {
-                                        Icons.Rounded.NotificationsNone
-                                    },
-                                    contentDescription = "Центр уведомлений",
-                                    tint = IosBlue,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            if (unreadNotificationsCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 4.dp, end = 4.dp)
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(IosRed)
-                                )
-                            }
-                        }
-                    }
-
-                    Box {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showOverflowMenu = true
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "Ещё",
-                                tint = IosBlue,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = showOverflowMenu,
-                            onDismissRequest = { showOverflowMenu = false },
-                            containerColor = iosColors.card
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Регулярные напоминания", color = iosColors.textPrimary) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Notifications,
-                                        contentDescription = null,
-                                        tint = IosBlue
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    showRhythmSheet = true
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Аналитика недели", color = iosColors.textPrimary) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.QueryStats,
-                                        contentDescription = null,
-                                        tint = IosBlue
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    showInsightsSheet = true
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Фокус-таймер", color = iosColors.textPrimary) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.HourglassTop,
-                                        contentDescription = null,
-                                        tint = IosBlue
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    focusTimerTitle = "Фокус"
-                                    focusTimerMinutes = 25
-                                }
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onAddNewSlot(uiState.selectedDate.dayOfWeek.value)
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(end = 10.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
                                 .clip(CircleShape)
-                                .background(IosBlue),
+                                .background(neutralBtnBg)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onPreviousWeek()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                contentDescription = "Предыдущая неделя",
+                                tint = iosColors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(neutralBtnBg)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onNextWeek()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = "Следующая неделя",
+                                tint = iosColors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        if (onOpenNotificationCenter != null) {
+                            Box {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(if (unreadNotificationsCount > 0) activeTintBg else neutralBtnBg)
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onOpenNotificationCenter()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (unreadNotificationsCount > 0) {
+                                            Icons.Rounded.Notifications
+                                        } else {
+                                            Icons.Rounded.NotificationsNone
+                                        },
+                                        contentDescription = "Центр уведомлений",
+                                        tint = if (unreadNotificationsCount > 0) IosBlue else iosColors.textPrimary,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                if (unreadNotificationsCount > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(top = 1.dp, end = 1.dp)
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(IosRed)
+                                    )
+                                }
+                            }
+                        }
+
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(neutralBtnBg)
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showOverflowMenu = true
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = "Ещё",
+                                    tint = iosColors.textPrimary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showOverflowMenu,
+                                onDismissRequest = { showOverflowMenu = false },
+                                containerColor = iosColors.card
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Регулярные напоминания", color = iosColors.textPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Notifications,
+                                            contentDescription = null,
+                                            tint = IosBlue
+                                        )
+                                    },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showRhythmSheet = true
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Аналитика недели", color = iosColors.textPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.QueryStats,
+                                            contentDescription = null,
+                                            tint = IosBlue
+                                        )
+                                    },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showInsightsSheet = true
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Фокус-таймер", color = iosColors.textPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.HourglassTop,
+                                            contentDescription = null,
+                                            tint = IosBlue
+                                        )
+                                    },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        focusTimerTitle = "Фокус"
+                                        focusTimerMinutes = 25
+                                    }
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(IosBlue)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onAddNewSlot(uiState.selectedDate.dayOfWeek.value)
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Добавить",
                                 tint = Color.White,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -815,8 +837,8 @@ fun AllDayEventCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(eventColor.copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(eventColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(12.dp)
     ) {
@@ -901,17 +923,19 @@ fun TimedEventCard(
     modifier: Modifier = Modifier
 ) {
     val iosColors = LocalIosColors.current
+    val surfaceStyle = LocalAppSurfaceStyle.current
     val eventColor = ColorParser.parseHexColor(event.colorHex)
-    val surfaceColor = if (iosColors.isDark) Color(0xFF232328) else Color(0xFFFFFFFF)
+    val cardShape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(surfaceColor)
-            .border(
-                BorderStroke(1.dp, eventColor.copy(alpha = if (iosColors.isDark) 0.35f else 0.25f)),
-                RoundedCornerShape(16.dp)
+            .weekFlowCardSurface(
+                shape = cardShape,
+                solidBackground = iosColors.card,
+                solidBorderColor = null,
+                isDark = iosColors.isDark,
+                surfaceStyle = surfaceStyle
             )
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(14.dp)
@@ -1011,27 +1035,33 @@ fun EmptyDayScheduleCard(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(IosBlue)
                     .clickable { onAddLessonClick() }
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = "+ Добавить",
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )
             }
 
-            TextButton(onClick = onAddEventClick) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.11f))
+                    .clickable { onAddEventClick() }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
                 Text(
                     text = "+ Событие",
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = IosBlue
                 )

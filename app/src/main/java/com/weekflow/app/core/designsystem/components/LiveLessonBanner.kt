@@ -2,7 +2,6 @@ package com.weekflow.app.core.designsystem.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,7 +62,7 @@ fun LiveLessonBanner(
                 .weekFlowCardSurface(
                     shape = bannerShape,
                     solidBackground = iosColors.card,
-                    solidBorderColor = accentColor.copy(alpha = if (isDark) 0.28f else 0.18f),
+                    solidBorderColor = null,
                     isDark = isDark,
                     surfaceStyle = surfaceStyle
                 )
@@ -77,19 +75,23 @@ fun LiveLessonBanner(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(IosGreen.copy(alpha = if (isDark) 0.18f else 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         // Pulsing green live indicator
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
+                                .size(7.dp)
                                 .clip(CircleShape)
                                 .background(IosGreen)
                         )
                         Text(
                             text = "СЕЙЧАС ИДЕТ",
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = IosGreen,
                             letterSpacing = 0.5.sp
@@ -132,7 +134,10 @@ fun LiveLessonBanner(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(iosColors.separator)
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.10f)
+                            else Color.Black.copy(alpha = 0.07f)
+                        )
                 ) {
                     Box(
                         modifier = Modifier
@@ -158,7 +163,7 @@ fun LiveLessonBanner(
                 .weekFlowCardSurface(
                     shape = bannerShape,
                     solidBackground = iosColors.card,
-                    solidBorderColor = accentColor.copy(alpha = if (isDark) 0.24f else 0.16f),
+                    solidBorderColor = null,
                     isDark = isDark,
                     surfaceStyle = surfaceStyle
                 )
@@ -170,9 +175,9 @@ fun LiveLessonBanner(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.15f)),
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accentColor.copy(alpha = if (isDark) 0.18f else 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
