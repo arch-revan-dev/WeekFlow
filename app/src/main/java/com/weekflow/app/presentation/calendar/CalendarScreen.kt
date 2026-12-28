@@ -46,11 +46,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -70,6 +70,9 @@ import com.weekflow.app.core.designsystem.IosRed
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.components.AppNoticeBanner
+import com.weekflow.app.core.designsystem.components.PresetSelectorChip
+import com.weekflow.app.core.designsystem.components.TopBarActionButton
+import com.weekflow.app.core.designsystem.components.WeekFlowScreenTitle
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
 import com.weekflow.app.core.designsystem.components.LessonSlotCard
@@ -111,7 +114,7 @@ fun CalendarScreen(
     },
     modifier: Modifier = Modifier
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val iosColors = LocalIosColors.current
     val appProfile = uiState.activePreset.appProfile
     val haptic = LocalHapticFeedback.current
@@ -120,7 +123,9 @@ fun CalendarScreen(
     var focusTimerTitle by remember { mutableStateOf<String?>(null) }
     var activeSessionSlotId by remember { mutableStateOf<String?>(null) }
 
-    val presetColor = ColorParser.parseHexColor(uiState.activePreset.colorHex)
+    val presetColor = remember(uiState.activePreset.colorHex) {
+        ColorParser.parseHexColor(uiState.activePreset.colorHex)
+    }
     val activityMap = remember(uiState.allActivities) {
         uiState.allActivities.associateBy { it.id }
     }
@@ -194,119 +199,55 @@ fun CalendarScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
+                        WeekFlowScreenTitle(
                             text = DateTimeUtils.formatMonthYearHeader(uiState.currentYearMonth.atDay(1)),
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = iosColors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Box(
-                            modifier = Modifier
-                                .widthIn(max = 135.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(presetColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showPresetSheet = true
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Text(text = uiState.activePreset.iconEmoji, fontSize = 11.sp)
-                                Text(
-                                    text = uiState.activePreset.name,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = presetColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "Выбрать пресет",
-                                    tint = presetColor,
-                                    modifier = Modifier.size(13.dp)
-                                )
+                        PresetSelectorChip(
+                            iconEmoji = uiState.activePreset.iconEmoji,
+                            label = uiState.activePreset.name,
+                            color = presetColor,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showPresetSheet = true
                             }
-                        }
+                        )
                     }
                 },
                 actions = {
                     val isDayList = calendarViewMode == ScheduleViewMode.DAY_LIST
-                    val neutralBtnBg = if (iosColors.isDark) {
-                        Color.White.copy(alpha = 0.08f)
-                    } else {
-                        Color.Black.copy(alpha = 0.055f)
-                    }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(end = 10.dp)
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(neutralBtnBg)
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    if (isDayList) viewModel.onPreviousMonth() else viewModel.onPreviousWeek()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                contentDescription = if (isDayList) "Предыдущий месяц" else "Предыдущая неделя",
-                                tint = iosColors.textPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        TopBarActionButton(
+                            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = if (isDayList) "Предыдущий месяц" else "Предыдущая неделя",
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (isDayList) viewModel.onPreviousMonth() else viewModel.onPreviousWeek()
+                            }
+                        )
 
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(neutralBtnBg)
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    if (isDayList) viewModel.onNextMonth() else viewModel.onNextWeek()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = if (isDayList) "Следующий месяц" else "Следующая неделя",
-                                tint = iosColors.textPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        TopBarActionButton(
+                            icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = if (isDayList) "Следующий месяц" else "Следующая неделя",
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (isDayList) viewModel.onNextMonth() else viewModel.onNextWeek()
+                            }
+                        )
 
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(IosBlue)
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onAddNewEvent(uiState.selectedDate.toString())
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = "Добавить событие",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        TopBarActionButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = "Добавить событие",
+                            isPrimary = true,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onAddNewEvent(uiState.selectedDate.toString())
+                            }
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

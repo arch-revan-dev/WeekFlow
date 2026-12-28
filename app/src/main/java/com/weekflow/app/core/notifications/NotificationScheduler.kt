@@ -35,6 +35,16 @@ class NotificationScheduler(
         private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         private const val PERMISSION_PREFS_NAME = "weekflow_notif_prefs"
         private const val KEY_POST_NOTIF_REQUESTED = "post_notifications_requested"
+        private const val KEY_SCHEDULED_LESSON_CODES = "scheduled_lesson_request_codes"
+
+        fun computeLessonReminderTrigger(
+            targetDate: LocalDate,
+            startTime: LocalTime,
+            minutesBefore: Int
+        ): LocalDateTime {
+            return LocalDateTime.of(targetDate, startTime)
+                .minusMinutes(minutesBefore.coerceAtLeast(0).toLong())
+        }
 
         private tailrec fun Context.findActivity(): Activity? = when (this) {
             is Activity -> this
@@ -248,6 +258,7 @@ class NotificationScheduler(
         val allVacations = scheduleRepository.getAllVacations().first()
 
         val datesToSchedule = listOf(LocalDate.now(), LocalDate.now().plusDays(1))
+        val newScheduledCodes = mutableSetOf<String>()
 
         for (targetDate in datesToSchedule) {
             val (dayPreset, _) = SchedulePreset.resolveForDate(
@@ -272,8 +283,7 @@ class NotificationScheduler(
 
                 for (slot in daySlots) {
                     val startTime = slot.parseStartTime()
-                    val reminderTime = startTime.minusMinutes(minutesBefore.toLong())
-                    val triggerDateTime = LocalDateTime.of(targetDate, reminderTime)
+                    val triggerDateTime = computeLessonReminderTrigger(targetDate, startTime, minutesBefore)
 
                     if (triggerDateTime.isAfter(nowDateTime)) {
                         val activity = allActivities[slot.activityTypeId]
@@ -293,6 +303,7 @@ class NotificationScheduler(
 
                         val triggerMillis = triggerDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                         val requestCode = (slot.id + targetDate.toString()).hashCode()
+                        newScheduledCodes.add(requestCode.toString())
 
                         val intent = Intent(context, ScheduleAlarmReceiver::class.java).apply {
                             action = ScheduleAlarmReceiver.ACTION_ALARM
@@ -321,8 +332,7 @@ class NotificationScheduler(
             }
             for (event in dayEvents) {
                 val eventStart = event.parseStartTime() ?: continue
-                val reminderTime = eventStart.minusMinutes(minutesBefore.toLong())
-                val triggerDateTime = LocalDateTime.of(targetDate, reminderTime)
+                val triggerDateTime = computeLessonReminderTrigger(targetDate, eventStart, minutesBefore)
 
                 if (triggerDateTime.isAfter(nowDateTime)) {
                     val title = "Через $minutesBefore мин: ${event.title}"
@@ -332,6 +342,7 @@ class NotificationScheduler(
 
                     val triggerMillis = triggerDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                     val requestCode = (event.id + targetDate.toString()).hashCode()
+                    newScheduledCodes.add(requestCode.toString())
 
                     val intent = Intent(context, ScheduleAlarmReceiver::class.java).apply {
                         action = ScheduleAlarmReceiver.ACTION_ALARM
@@ -353,20 +364,27 @@ class NotificationScheduler(
                 }
             }
         }
+
+        val prefs = context.getSharedPreferences(PERMISSION_PREFS_NAME, Context.MODE_PRIVATE)
+        val previousCodes = prefs.getStringSet(KEY_SCHEDULED_LESSON_CODES, emptySet()).orEmpty()
+        (previousCodes - newScheduledCodes).forEach { codeStr ->
+            codeStr.toIntOrNull()?.let { cancelAlarmByType(it) }
+        }
+        prefs.edit().putStringSet(KEY_SCHEDULED_LESSON_CODES, newScheduledCodes).apply()
     }
 
     suspend fun scheduleDailyEveningSummary() {
         val preferences = preferencesRepository.userPreferences.first()
         val summaryTimeStr = preferences.eveningSummaryTime // e.g. "20:00"
         val summaryTime = try {
-            LocalTime.parse(summaryTimeStr, DateTimeFormatter.ofPattern("HH:mm"))
+            LocalTime.parse(summaryTimeStr, TIME_FORMATTER)
         } catch (_: Exception) {
             LocalTime.of(20, 0)
         }
 
         val now = LocalDateTime.now()
         var targetDateTime = LocalDateTime.of(LocalDate.now(), summaryTime)
-        if (now.isAfter(targetDateTime)) {
+        if (!targetDateTime.isAfter(now.plusSeconds(30))) {
             targetDateTime = targetDateTime.plusDays(1)
         }
 
@@ -391,13 +409,13 @@ class NotificationScheduler(
         val preferences = preferencesRepository.userPreferences.first()
         val morningTimeStr = preferences.taskRemindersTime
         val morningTime = try {
-            LocalTime.parse(morningTimeStr, DateTimeFormatter.ofPattern("HH:mm"))
+            LocalTime.parse(morningTimeStr, TIME_FORMATTER)
         } catch (_: Exception) {
             LocalTime.of(8, 0)
         }
         val now = LocalDateTime.now()
         var targetDateTime = LocalDateTime.of(LocalDate.now(), morningTime)
-        if (now.isAfter(targetDateTime)) {
+        if (!targetDateTime.isAfter(now.plusSeconds(30))) {
             targetDateTime = targetDateTime.plusDays(1)
         }
 
@@ -462,6 +480,11 @@ class NotificationScheduler(
     fun cancelAll(regularReminders: List<RegularReminder> = emptyList()) {
         cancelAlarmByType(ScheduleAlarmReceiver.ALARM_TYPE_EVENING_SUMMARY)
         cancelAlarmByType(ScheduleAlarmReceiver.ALARM_TYPE_TASK_DEADLINES)
+        val prefs = context.getSharedPreferences(PERMISSION_PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.getStringSet(KEY_SCHEDULED_LESSON_CODES, emptySet()).orEmpty().forEach { codeStr ->
+            codeStr.toIntOrNull()?.let { cancelAlarmByType(it) }
+        }
+        prefs.edit().remove(KEY_SCHEDULED_LESSON_CODES).apply()
         regularReminders.forEach { reminder ->
             val reqCode = ("regular_" + reminder.id).hashCode()
             val intent = Intent(context, ScheduleAlarmReceiver::class.java).apply {

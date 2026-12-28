@@ -11,10 +11,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.weekflow.app.core.designsystem.WeekFlowTheme
 import com.weekflow.app.core.localization.LocalAppProfile
@@ -65,16 +65,18 @@ class MainActivity : ComponentActivity() {
 
         actionState.value = extractAction(intent)
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                WeekFlowWidgetUpdater.forceUpdateAll(applicationContext)
-                notificationScheduler.rescheduleAllNotifications()
-            } catch (_: Exception) {}
+        if (savedInstanceState == null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    WeekFlowWidgetUpdater.requestUpdateAll(applicationContext, debounceMs = 0L)
+                    notificationScheduler.rescheduleAllNotifications()
+                } catch (_: Exception) {}
+            }
         }
 
         setContent {
-            val preferences by preferencesRepository.userPreferences.collectAsState(
-                initial = UserPreferences()
+            val preferences by preferencesRepository.userPreferences.collectAsStateWithLifecycle(
+                initialValue = UserPreferences()
             )
             val currentAction by actionState
 

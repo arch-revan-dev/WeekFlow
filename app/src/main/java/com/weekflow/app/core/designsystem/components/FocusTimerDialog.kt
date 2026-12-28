@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,9 +32,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,12 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosGreen
+import com.weekflow.app.core.designsystem.TabularFeatureSettings
 import com.weekflow.app.core.designsystem.IosOrange
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.focus.FocusTimerManager
@@ -62,7 +65,7 @@ fun FocusTimerDialog(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
-    val timerState by FocusTimerManager.state.collectAsState()
+    val timerState by FocusTimerManager.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(initialTitle, defaultMinutes) {
         FocusTimerManager.prepareIfIdle(
@@ -82,7 +85,7 @@ fun FocusTimerDialog(
 
     val minutes = timerState.secondsRemaining / 60
     val seconds = timerState.secondsRemaining % 60
-    val timeFormatted = String.format("%02d:%02d", minutes, seconds)
+    val timeFormatted = String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
     val minuteChoices = remember { (1..180).toList() }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -104,12 +107,23 @@ fun FocusTimerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "🍅 Фокус-таймер",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = iosColors.textPrimary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Timer,
+                                contentDescription = null,
+                                tint = iosColors.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Фокус-таймер",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = iosColors.textPrimary
+                            )
+                        }
                         Text(
                             text = timerState.title,
                             fontSize = 13.sp,
@@ -183,21 +197,22 @@ fun FocusTimerDialog(
                     CircularProgressIndicator(
                         progress = { progress },
                         modifier = Modifier.size(176.dp),
-                        color = if (timerState.isRunning) IosOrange else if (timerState.isCompleted) IosGreen else IosBlue,
-                        strokeWidth = 9.dp
+                        color = if (timerState.isRunning) IosOrange else if (timerState.isCompleted) IosGreen else iosColors.accent,
+                        strokeWidth = 8.dp
                     )
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = timeFormatted,
+                            style = TextStyle(fontFeatureSettings = TabularFeatureSettings),
                             fontSize = 36.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = iosColors.textPrimary
                         )
                         Text(
                             text = when {
-                                timerState.isRunning -> "Работает в фоне 🔔"
-                                timerState.isCompleted -> "Завершено! 🎉"
+                                timerState.isRunning -> "Работает в фоне"
+                                timerState.isCompleted -> "Сессия завершена"
                                 timerState.secondsRemaining < timerState.totalSeconds -> "На паузе"
                                 else -> "Готов к старту"
                             },

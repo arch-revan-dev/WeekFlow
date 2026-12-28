@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class FocusTimerState(
     val title: String = "Фокус-сессия",
@@ -131,6 +132,7 @@ object FocusTimerManager {
     fun reset(context: Context) {
         ensureChannel(context)
         tickerJob?.cancel()
+        onSessionCompletedCallback = null
         val cur = _state.value
         _state.value = cur.copy(
             totalSeconds = cur.selectedMinutes * 60,
@@ -145,8 +147,9 @@ object FocusTimerManager {
         tickerJob?.cancel()
         val initialRemaining = _state.value.secondsRemaining
         val targetElapsedMs = SystemClock.elapsedRealtime() + initialRemaining * 1000L
+        val targetWallClockMs = System.currentTimeMillis() + initialRemaining * 1000L
 
-        postOngoingNotification(_state.value)
+        postOngoingNotification(_state.value, targetWallClockMs = targetWallClockMs)
 
         tickerJob = scope.launch {
             while (_state.value.isRunning) {
@@ -155,9 +158,7 @@ object FocusTimerManager {
                 val remSec = ((targetElapsedMs - nowElapsed + 500L) / 1000L).toInt().coerceAtLeast(0)
                 val current = _state.value
                 if (remSec > 0) {
-                    val nextState = current.copy(secondsRemaining = remSec)
-                    _state.value = nextState
-                    postOngoingNotification(nextState)
+                    _state.value = current.copy(secondsRemaining = remSec)
                 } else {
                     val finishedState = current.copy(
                         secondsRemaining = 0,
@@ -165,7 +166,9 @@ object FocusTimerManager {
                         isCompleted = true
                     )
                     _state.value = finishedState
-                    onSessionCompletedCallback?.invoke(finishedState.selectedMinutes)
+                    val callback = onSessionCompletedCallback
+                    onSessionCompletedCallback = null
+                    callback?.invoke(finishedState.selectedMinutes)
                     postCompletedNotification(finishedState)
                     break
                 }
@@ -184,14 +187,14 @@ object FocusTimerManager {
         }
     }
 
-    private fun postOngoingNotification(st: FocusTimerState) {
+    private fun postOngoingNotification(st: FocusTimerState, targetWallClockMs: Long? = null) {
         val ctx = appContext ?: return
         if (!hasNotificationPermission(ctx)) return
 
         val mins = st.secondsRemaining / 60
         val secs = st.secondsRemaining % 60
-        val formatted = String.format("%02d:%02d", mins, secs)
-        val statusLabel = if (st.isRunning) "Осталось $formatted" else "На паузе • $formatted"
+        val formatted = String.format(Locale.US, "%02d:%02d", mins, secs)
+        val statusLabel = if (st.isRunning) "Фокус-сессия активна" else "На паузе • $formatted"
 
         val launchIntent = Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -203,21 +206,32 @@ object FocusTimerManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val elapsed = (st.totalSeconds - st.secondsRemaining).coerceAtLeast(0)
-        val notification = NotificationCompat.Builder(ctx, CHANNEL_FOCUS)
+        val builder = NotificationCompat.Builder(ctx, CHANNEL_FOCUS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("🍅 ${st.title} ($formatted)")
+            .setContentTitle(st.title)
             .setContentText(statusLabel)
             .setOngoing(st.isRunning)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setProgress(st.totalSeconds.coerceAtLeast(1), elapsed, false)
             .setContentIntent(pi)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+
+        if (st.isRunning && targetWallClockMs != null) {
+            builder
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setWhen(targetWallClockMs)
+                .setShowWhen(true)
+        } else {
+            val elapsed = (st.totalSeconds - st.secondsRemaining).coerceAtLeast(0)
+            builder
+                .setUsesChronometer(false)
+                .setShowWhen(false)
+                .setProgress(st.totalSeconds.coerceAtLeast(1), elapsed, false)
+        }
 
         try {
-            NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID_FOCUS, notification)
+            NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID_FOCUS, builder.build())
         } catch (_: SecurityException) {}
     }
 
@@ -237,8 +251,8 @@ object FocusTimerManager {
 
         val notification = NotificationCompat.Builder(ctx, NotificationHelper.CHANNEL_TASKS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("🎉 Фокус-сессия завершена!")
-            .setContentText("«${st.title}» (${st.selectedMinutes} мин) успешно выполнена.")
+            .setContentTitle("Фокус-сессия завершена")
+            .setContentText("«${st.title}» (${st.selectedMinutes} мин) выполнена")
             .setAutoCancel(true)
             .setOngoing(false)
             .setContentIntent(pi)

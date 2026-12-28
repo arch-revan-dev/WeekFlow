@@ -3,10 +3,18 @@ package com.weekflow.app.core.util
 import com.weekflow.app.domain.model.TaskAttachment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class TaskAttachmentHelperTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
     private fun attachment(
         displayName: String = "file",
@@ -124,5 +132,27 @@ class TaskAttachmentHelperTest {
         assertEquals("1.0 МБ", TaskAttachmentHelper.formatFileSize(1024L * 1024L))
         assertEquals("2.5 МБ", TaskAttachmentHelper.formatFileSize((2.5 * 1024 * 1024).toLong()))
         assertEquals("1.0 ГБ", TaskAttachmentHelper.formatFileSize(1024L * 1024L * 1024L))
+    }
+
+    @Test
+    fun `resolveSafeAttachmentFile allows files inside attachments root and blocks traversal or sibling prefixes`() {
+        val attachmentsRoot = tempFolder.newFolder("attachments")
+        val insideFile = File(attachmentsRoot, "doc_1.pdf").apply { writeText("ok") }
+        val dbDir = tempFolder.newFolder("databases")
+        val dbFile = File(dbDir, "weekflow_database.db").apply { writeText("secret") }
+        val siblingPrefixDir = tempFolder.newFolder("attachments_evil")
+        val siblingFile = File(siblingPrefixDir, "evil.pdf").apply { writeText("evil") }
+
+        assertNotNull(TaskAttachmentHelper.resolveSafeAttachmentFile(attachmentsRoot, insideFile.absolutePath))
+        assertNull(TaskAttachmentHelper.resolveSafeAttachmentFile(attachmentsRoot, ""))
+        assertNull(TaskAttachmentHelper.resolveSafeAttachmentFile(attachmentsRoot, attachmentsRoot.absolutePath))
+        assertNull(TaskAttachmentHelper.resolveSafeAttachmentFile(attachmentsRoot, dbFile.absolutePath))
+        assertNull(
+            TaskAttachmentHelper.resolveSafeAttachmentFile(
+                attachmentsRoot,
+                File(attachmentsRoot, "../databases/weekflow_database.db").path
+            )
+        )
+        assertNull(TaskAttachmentHelper.resolveSafeAttachmentFile(attachmentsRoot, siblingFile.absolutePath))
     }
 }

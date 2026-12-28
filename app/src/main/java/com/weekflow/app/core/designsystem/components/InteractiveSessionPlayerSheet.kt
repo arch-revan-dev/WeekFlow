@@ -103,7 +103,7 @@ private fun formatDurationRu(totalSeconds: Int): String {
 
 private fun formatClock(totalSeconds: Int): String {
     val safe = totalSeconds.coerceAtLeast(0)
-    return String.format("%02d:%02d", safe / 60, safe % 60)
+    return String.format(java.util.Locale.US, "%02d:%02d", safe / 60, safe % 60)
 }
 
 private fun formatExerciseMeta(item: SubtaskItem): String {
@@ -178,7 +178,7 @@ private fun TimeWheelPairCard(
                 items = minuteOptions,
                 selectedIndex = minIdx,
                 onItemSelected = { _, m -> onMinutesSelected(m) },
-                itemLabel = { m -> String.format("%02d", m) },
+                itemLabel = { m -> String.format(java.util.Locale.US, "%02d", m) },
                 visibleItemsCount = 3,
                 itemHeight = 34.dp,
                 modifier = Modifier.weight(1f)
@@ -193,7 +193,7 @@ private fun TimeWheelPairCard(
                 items = secondOptions,
                 selectedIndex = secIdx,
                 onItemSelected = { _, s -> onSecondsSelected(s) },
-                itemLabel = { s -> String.format("%02d", s) },
+                itemLabel = { s -> String.format(java.util.Locale.US, "%02d", s) },
                 visibleItemsCount = 3,
                 itemHeight = 34.dp,
                 modifier = Modifier.weight(1f)

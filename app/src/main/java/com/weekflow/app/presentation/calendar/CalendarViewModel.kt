@@ -21,10 +21,12 @@ import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.domain.usecase.CalendarDayUiModel
 import com.weekflow.app.domain.usecase.GetDayScheduleUseCase
 import com.weekflow.app.domain.usecase.GetMonthCalendarUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -62,6 +64,9 @@ class CalendarViewModel(
 
     private val _currentYearMonth = MutableStateFlow(YearMonth.now())
     private val _selectedDate = MutableStateFlow(LocalDate.now())
+
+    private var cachedMonthKey: List<Any?>? = null
+    private var cachedMonthDays: List<CalendarDayUiModel> = emptyList()
 
     val uiState: StateFlow<CalendarUiState> = combine(
         _currentYearMonth,
@@ -105,15 +110,23 @@ class CalendarViewModel(
             rawTasks.filter { it.presetId == effectivePreset.id }
         }
 
-        val monthDays = getMonthCalendarUseCase(
-            yearMonth = ym,
-            preferences = preferences,
-            activities = activities,
-            slots = slots,
-            events = events,
-            tasks = tasks,
-            vacations = vacations
-        )
+        val monthKey = listOf(ym, effectivePreset.id, preferences, activities, slots, events, tasks, vacations)
+        val monthDays = if (cachedMonthKey == monthKey) {
+            cachedMonthDays
+        } else {
+            getMonthCalendarUseCase(
+                yearMonth = ym,
+                preferences = preferences,
+                activities = activities,
+                slots = slots,
+                events = events,
+                tasks = tasks,
+                vacations = vacations
+            ).also {
+                cachedMonthKey = monthKey
+                cachedMonthDays = it
+            }
+        }
 
         val selectedDaySchedule = getDayScheduleUseCase(
             targetDate = selectedDate,
@@ -162,9 +175,9 @@ class CalendarViewModel(
             rawAllSlots = rawSlots,
             rawAllTasks = rawTasks
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
-        started = SharingStarted.Eagerly,
+        started = SharingStarted.WhileSubscribed(5_000),
         initialValue = CalendarUiState()
     )
 

@@ -396,9 +396,9 @@ fun IosWheelTimePickerDialog(
                         .padding(horizontal = 18.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = String.format("%02d:%02d", selectedHour, selectedMinute),
+                        text = String.format(java.util.Locale.US, "%02d:%02d", selectedHour, selectedMinute),
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.SemiBold,
                         color = iosColors.textPrimary
                     )
                 }
@@ -428,7 +428,7 @@ fun IosWheelTimePickerDialog(
                             items = hours,
                             selectedIndex = selectedHour,
                             onItemSelected = { _, h -> selectedHour = h },
-                            itemLabel = { String.format("%02d", it) },
+                            itemLabel = { String.format(java.util.Locale.US, "%02d", it) },
                             visibleItemsCount = 5,
                             itemHeight = 40.dp,
                             modifier = Modifier.fillMaxWidth()
@@ -460,7 +460,7 @@ fun IosWheelTimePickerDialog(
                             items = minutes,
                             selectedIndex = selectedMinute,
                             onItemSelected = { _, m -> selectedMinute = m },
-                            itemLabel = { String.format("%02d", it) },
+                            itemLabel = { String.format(java.util.Locale.US, "%02d", it) },
                             visibleItemsCount = 5,
                             itemHeight = 40.dp,
                             modifier = Modifier.fillMaxWidth()
@@ -490,7 +490,7 @@ fun IosWheelTimePickerDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = String.format(":%02d", minPreset),
+                                text = String.format(java.util.Locale.US, ":%02d", minPreset),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isChosen) Color.White else iosColors.textPrimary
@@ -514,7 +514,7 @@ fun IosWheelTimePickerDialog(
                     }
                     Button(
                         onClick = {
-                            onConfirm(String.format("%02d:%02d", selectedHour, selectedMinute))
+                            onConfirm(String.format(java.util.Locale.US, "%02d:%02d", selectedHour, selectedMinute))
                         },
                         colors = iosPrimaryButtonColors(IosBlue),
                         shape = RoundedCornerShape(12.dp),

@@ -132,7 +132,9 @@ class GetDayScheduleUseCase(
                 is TimelineTempItem.LessonItem -> timelineItems.add(ScheduleTimelineItem.Lesson(item.details))
                 is TimelineTempItem.EventItem -> timelineItems.add(ScheduleTimelineItem.TimedEvent(item.event))
             }
-            previousEndTime = item.endTime
+            if (previousEndTime == null || item.endTime.isAfter(previousEndTime)) {
+                previousEndTime = item.endTime
+            }
         }
 
         // 8. Live-статус текущего занятия (строго если выбран сегодняшний день)

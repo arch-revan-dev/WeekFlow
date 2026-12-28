@@ -2,16 +2,20 @@ package com.weekflow.app.core.util
 
 import androidx.compose.ui.graphics.Color
 import com.weekflow.app.core.designsystem.IosBlue
+import java.util.concurrent.ConcurrentHashMap
 
 object ColorParser {
 
+    private const val MAX_CACHE_SIZE = 256
+    private val cache = ConcurrentHashMap<String, Color>()
+
     fun parseHexColor(hex: String?, fallback: Color = IosBlue): Color {
         if (hex.isNullOrBlank()) return fallback
-        var clean = hex.trim()
-        if (clean.startsWith("#")) {
-            clean = clean.substring(1)
-        }
-        return try {
+        val trimmed = hex.trim()
+        cache[trimmed]?.let { return it }
+
+        val clean = if (trimmed.startsWith("#")) trimmed.substring(1) else trimmed
+        val parsed = try {
             when (clean.length) {
                 6 -> {
                     val r = clean.substring(0, 2).toInt(16)
@@ -26,10 +30,15 @@ object ColorParser {
                     val b = clean.substring(6, 8).toInt(16)
                     Color(r, g, b, a)
                 }
-                else -> fallback
+                else -> return fallback
             }
         } catch (_: Exception) {
-            fallback
+            return fallback
         }
+        if (cache.size >= MAX_CACHE_SIZE) {
+            cache.clear()
+        }
+        cache[trimmed] = parsed
+        return parsed
     }
 }

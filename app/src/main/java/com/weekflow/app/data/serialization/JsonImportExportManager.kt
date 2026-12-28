@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 import java.util.UUID
 
 sealed interface ValidationResult {
@@ -39,9 +40,16 @@ object JsonImportExportManager {
         coerceInputValues = true
     }
 
+    private const val MAX_IMPORT_CHARS = 2_000_000
     private val timeRegex = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
     private val dateRegex = Regex("^\\d{4}-\\d{2}-\\d{2}$")
     private val hexColorRegex = Regex("^#[0-9A-Fa-f]{6}$")
+
+    private fun parseValidIsoDate(raw: String?): String? {
+        val clean = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (!dateRegex.matches(clean)) return null
+        return runCatching { LocalDate.parse(clean).toString() }.getOrNull()
+    }
 
     /**
      * Извлекает чистый JSON-объект из сырого ответа нейросети или текстового файла:
@@ -68,6 +76,9 @@ object JsonImportExportManager {
      * Валидирует и санитизирует JSON строку перед записью в базу.
      */
     fun validateAndSanitize(rawInput: String): ValidationResult {
+        if (rawInput.length > MAX_IMPORT_CHARS) {
+            return ValidationResult.Error("Файл или текст слишком большой для импорта (максимум 2 МБ)")
+        }
         val extractedJson = extractJsonPayload(rawInput)
         if (extractedJson.isBlank()) {
             return ValidationResult.Error("Введенный текст пуст или не содержит корректного JSON")
@@ -108,6 +119,7 @@ object JsonImportExportManager {
 
         // 2. Санитизация slots
         val validSlots = mutableListOf<SlotDto>()
+        val existingSlotIds = mutableSetOf<String>()
         val createdFallbackActivities = mutableListOf<ActivityDto>()
 
         for (slot in decoded.slots) {
@@ -136,12 +148,16 @@ object JsonImportExportManager {
                 warnings.add("Для слота '${slot.id}' создан предмет по умолчанию, так как указанный activityTypeId не найден")
             }
 
-            val slotId = slot.id.ifBlank { "slot_" + UUID.randomUUID().toString().take(8) }
+            val slotId = if (slot.id.isBlank() || !existingSlotIds.add(slot.id)) {
+                ("slot_" + UUID.randomUUID().toString().take(8)).also { existingSlotIds.add(it) }
+            } else {
+                slot.id
+            }
             val sanitizedGradesByDate = slot.gradesByDate.entries
                 .mapNotNull { (k, v) ->
-                    val cleanDate = k.trim()
+                    val cleanDate = parseValidIsoDate(k)
                     val cleanGrade = v.trim()
-                    if (dateRegex.matches(cleanDate) && cleanGrade.isNotEmpty()) {
+                    if (cleanDate != null && cleanGrade.isNotEmpty()) {
                         cleanDate to cleanGrade
                     } else {
                         null
@@ -177,10 +193,10 @@ object JsonImportExportManager {
 
         // 3. Санитизация events
         val validEvents = mutableListOf<EventDto>()
+        val existingEventIds = mutableSetOf<String>()
         for (evt in decoded.events) {
-            val cleanDate = if (dateRegex.matches(evt.dateIso.trim())) {
-                evt.dateIso.trim()
-            } else {
+            val cleanDate = parseValidIsoDate(evt.dateIso)
+            if (cleanDate == null) {
                 warnings.add("Событие '${evt.title}' пропущено: неверный формат даты (${evt.dateIso})")
                 continue
             }
@@ -196,25 +212,32 @@ object JsonImportExportManager {
                 null
             } else {
                 evt.repeatEndDateIso?.trim()?.takeIf { it.isNotEmpty() }?.let { rawEnd ->
-                    val parsedEnd = runCatching { LocalDate.parse(rawEnd) }.getOrNull()
-                    val parsedStart = runCatching { LocalDate.parse(cleanDate) }.getOrNull()
+                    val parsedEndStr = parseValidIsoDate(rawEnd)
+                    val parsedEnd = parsedEndStr?.let { LocalDate.parse(it) }
+                    val parsedStart = LocalDate.parse(cleanDate)
                     when {
-                        !dateRegex.matches(rawEnd) || parsedEnd == null -> {
+                        parsedEnd == null -> {
                             warnings.add("Для события '${evt.title}' игнорирована некорректная дата окончания повтора ($rawEnd)")
                             null
                         }
-                        parsedStart != null && parsedEnd.isBefore(parsedStart) -> {
+                        parsedEnd.isBefore(parsedStart) -> {
                             warnings.add("Для события '${evt.title}' дата окончания повтора ($rawEnd) раньше начала ($cleanDate) и была сброшена")
                             null
                         }
-                        else -> rawEnd
+                        else -> parsedEndStr
                     }
                 }
             }
 
+            val eventId = if (evt.id.isBlank() || !existingEventIds.add(evt.id)) {
+                ("evt_" + UUID.randomUUID().toString().take(8)).also { existingEventIds.add(it) }
+            } else {
+                evt.id
+            }
+
             validEvents.add(
                 evt.copy(
-                    id = evt.id.ifBlank { "evt_" + UUID.randomUUID().toString().take(8) },
+                    id = eventId,
                     title = evt.title.trim().ifBlank { "Событие" },
                     dateIso = cleanDate,
                     startTime = cleanStart,
@@ -228,20 +251,34 @@ object JsonImportExportManager {
 
         // 4. Санитизация tasks
         val validTasks = mutableListOf<TaskDto>()
+        val existingTaskIds = mutableSetOf<String>()
+        var strippedAttachmentsCount = 0
         for (task in decoded.tasks) {
-            val cleanDueDate = task.dueDateIso?.let {
-                if (dateRegex.matches(it.trim())) it.trim() else null
+            val cleanDueDate = parseValidIsoDate(task.dueDateIso)
+            if (!task.dueDateIso.isNullOrBlank() && cleanDueDate == null) {
+                warnings.add("У задачи '${task.title}' сброшена некорректная дата (${task.dueDateIso})")
+            }
+            if (task.attachments.isNotEmpty()) {
+                strippedAttachmentsCount += task.attachments.size
+            }
+            val taskId = if (task.id.isBlank() || !existingTaskIds.add(task.id)) {
+                ("task_" + UUID.randomUUID().toString().take(8)).also { existingTaskIds.add(it) }
+            } else {
+                task.id
             }
             validTasks.add(
                 task.copy(
-                    id = task.id.ifBlank { "task_" + UUID.randomUUID().toString().take(8) },
+                    id = taskId,
                     title = task.title.trim().ifBlank { "Задача" },
                     dueDateIso = cleanDueDate,
                     linkedActivityId = task.linkedActivityId?.takeIf { existingActIds.contains(it) },
-                    linkedSlotId = task.linkedSlotId?.takeIf { slotId -> validSlots.any { it.id == slotId } },
-                    attachments = task.attachments.filter { it.displayName.isNotBlank() && it.localPath.isNotBlank() }
+                    linkedSlotId = task.linkedSlotId?.takeIf { existingSlotIds.contains(it) },
+                    attachments = emptyList()
                 )
             )
+        }
+        if (strippedAttachmentsCount > 0) {
+            warnings.add("Локальные вложения ($strippedAttachmentsCount) не импортируются из JSON по соображениям безопасности")
         }
 
         val sanitizedPayload = CleanSchedulePayload(
@@ -273,7 +310,7 @@ object JsonImportExportManager {
         val m = parts[1].toIntOrNull() ?: return fallback
         val clampedH = h.coerceIn(0, 23)
         val clampedM = m.coerceIn(0, 59)
-        return String.format("%02d:%02d", clampedH, clampedM)
+        return String.format(Locale.US, "%02d:%02d", clampedH, clampedM)
     }
 
     private fun normalizeColorHex(raw: String?, category: ActivityCategory): String {

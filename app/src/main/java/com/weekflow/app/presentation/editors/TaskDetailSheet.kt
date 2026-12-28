@@ -470,7 +470,7 @@ fun TaskDetailSheet(
                 onAddClick = { filePickerLauncher.launch(arrayOf("*/*")) },
                 onOpenAttachment = { att -> TaskAttachmentHelper.openAttachment(context, att) },
                 onRemoveAttachment = { att ->
-                    TaskAttachmentHelper.deleteLocalFile(att)
+                    TaskAttachmentHelper.deleteLocalFile(context, att)
                     onUpdateTask(task.copy(attachments = task.attachments.filterNot { it.id == att.id }))
                 }
             )
@@ -844,12 +844,13 @@ private fun AttachmentImageThumbnail(
     modifier: Modifier = Modifier
 ) {
     val iosColors = LocalIosColors.current
+    val context = LocalContext.current
     val thumbnail by produceState<ImageBitmap?>(
         initialValue = TaskAttachmentHelper.getCachedBitmap(attachment.localPath, 160),
         key1 = attachment.localPath
     ) {
         if (value == null) {
-            value = TaskAttachmentHelper.decodeSampledBitmap(attachment.localPath, 160)
+            value = TaskAttachmentHelper.decodeSampledBitmap(context, attachment.localPath, 160)
         }
     }
 
@@ -903,7 +904,7 @@ internal fun InAppImageViewerDialog(
 
         LaunchedEffect(attachment.localPath) {
             isLoading = true
-            bitmap = TaskAttachmentHelper.decodeSampledBitmap(attachment.localPath, 2048)
+            bitmap = TaskAttachmentHelper.decodeSampledBitmap(context, attachment.localPath, 2048)
             isLoading = false
         }
 

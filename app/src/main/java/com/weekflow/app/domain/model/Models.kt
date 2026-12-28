@@ -1,5 +1,6 @@
 package com.weekflow.app.domain.model
 
+import com.weekflow.app.core.util.DateTimeUtils
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
@@ -155,13 +156,13 @@ data class Slot(
     }
 
     fun parseStartTime(): LocalTime = try {
-        LocalTime.parse(startTime, DateTimeFormatter.ofPattern("HH:mm"))
+        LocalTime.parse(startTime, DateTimeUtils.HH_MM_FORMATTER)
     } catch (_: Exception) {
         LocalTime.of(9, 0)
     }
 
     fun parseEndTime(): LocalTime = try {
-        LocalTime.parse(endTime, DateTimeFormatter.ofPattern("HH:mm"))
+        LocalTime.parse(endTime, DateTimeUtils.HH_MM_FORMATTER)
     } catch (_: Exception) {
         LocalTime.of(10, 30)
     }
@@ -221,7 +222,7 @@ data class CalendarEvent(
 
     fun parseStartTime(): LocalTime? = startTime?.let {
         try {
-            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm"))
+            LocalTime.parse(it, DateTimeUtils.HH_MM_FORMATTER)
         } catch (_: Exception) {
             null
         }
@@ -229,7 +230,7 @@ data class CalendarEvent(
 
     fun parseEndTime(): LocalTime? = endTime?.let {
         try {
-            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm"))
+            LocalTime.parse(it, DateTimeUtils.HH_MM_FORMATTER)
         } catch (_: Exception) {
             null
         }

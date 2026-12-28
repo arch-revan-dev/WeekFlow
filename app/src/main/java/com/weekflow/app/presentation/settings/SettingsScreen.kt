@@ -59,12 +59,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weekflow.app.core.designsystem.components.WeekFlowScreenTitle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -130,8 +131,8 @@ fun SettingsScreen(
     onOpenUpdateSheet: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val undoSnapshot by viewModel.lastUndoSnapshot.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val undoSnapshot by viewModel.lastUndoSnapshot.collectAsStateWithLifecycle()
     val iosColors = LocalIosColors.current
     val surfaceStyle = LocalAppSurfaceStyle.current
     val context = LocalContext.current
@@ -250,12 +251,7 @@ fun SettingsScreen(
             TopAppBar(
                 windowInsets = TopAppBarDefaults.windowInsets,
                 title = {
-                    Text(
-                        text = "Настройки",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = iosColors.textPrimary
-                    )
+                    WeekFlowScreenTitle(text = "Настройки")
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = iosColors.background
@@ -273,7 +269,7 @@ fun SettingsScreen(
                 top = 8.dp,
                 bottom = 16.dp + LocalBottomBarOverlayPadding.current
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             if (undoSnapshot != null) {
                 item(key = "undo_banner") {
@@ -286,7 +282,7 @@ fun SettingsScreen(
             }
             // 1. Персонализация и Профиль
             item(key = "section_personalization") {
-                SettingsSection(title = "ПЕРСОНАЛИЗАЦИЯ И ПРОФИЛЬ") {
+                SettingsSection(title = "Персонализация и профиль") {
                     SettingsRow(
                         label = "Активный пресет",
                         value = "${uiState.activePreset.iconEmoji} ${uiState.activePreset.name}",
@@ -339,7 +335,7 @@ fun SettingsScreen(
                     )
                 }
 
-                SettingsSection(title = "ОФОРМЛЕНИЕ И КАРТОЧКИ") {
+                SettingsSection(title = "Оформление и карточки") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -501,7 +497,7 @@ fun SettingsScreen(
 
             // 3. Уведомления и напоминания
             item(key = "section_notifications") {
-                SettingsSection(title = "УВЕДОМЛЕНИЯ И НАПОМИНАНИЯ") {
+                SettingsSection(title = "Уведомления и напоминания") {
                     SettingsSwitchRow(
                         label = "Уведомления",
                         checked = uiState.preferences.notificationsEnabled,
@@ -611,7 +607,7 @@ fun SettingsScreen(
 
             // 3b. Центр уведомлений и журнал событий
             item(key = "section_notification_log") {
-                SettingsSection(title = "ЖУРНАЛ УВЕДОМЛЕНИЙ И ИЗМЕНЕНИЙ") {
+                SettingsSection(title = "Журнал уведомлений") {
                     if (onOpenNotificationCenter != null) {
                         SettingsButtonRow(
                             icon = Icons.Rounded.History,
@@ -696,7 +692,7 @@ fun SettingsScreen(
                     updateState is AppUpdateState.ReadyToInstall ||
                     updateState is AppUpdateState.InstallPermissionRequired
 
-                SettingsSection(title = "ОБНОВЛЕНИЯ (GITHUB)") {
+                SettingsSection(title = "Обновления") {
                     if (onOpenUpdateSheet != null) {
                         SettingsButtonRow(
                             icon = Icons.Rounded.SystemUpdate,
@@ -751,7 +747,7 @@ fun SettingsScreen(
 
             // 4. Настройка недельного цикла
             item(key = "section_week_cycle") {
-                SettingsSection(title = "НЕДЕЛЬНЫЙ ЦИКЛ") {
+                SettingsSection(title = "Недельный цикл") {
                     SettingsSwitchRow(
                         label = "Суббота — выходной",
                         checked = uiState.preferences.isSaturdayWeekend,
@@ -789,7 +785,7 @@ fun SettingsScreen(
 
             // 3. ИИ и данные (JSON)
             item(key = "section_ai_json") {
-                SettingsSection(title = "ИИ И ДАННЫЕ (JSON)") {
+                SettingsSection(title = "ИИ и данные (JSON)") {
                     SettingsButtonRow(
                         icon = Icons.Rounded.ContentCopy,
                         label = "Скопировать промпт для ИИ",
@@ -831,7 +827,7 @@ fun SettingsScreen(
 
             // 4. Праздники РФ и Каникулы
             item(key = "section_holidays") {
-                SettingsSection(title = "ПРАЗДНИКИ И КАНИКУЛЫ") {
+                SettingsSection(title = "Праздники и каникулы") {
                     SettingsSwitchRow(
                         label = "Праздники РФ",
                         checked = uiState.preferences.showRussianHolidays,
@@ -1388,11 +1384,11 @@ fun SettingsSection(
     val surfaceStyle = LocalAppSurfaceStyle.current
     val sectionShape = RoundedCornerShape(16.dp)
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
             color = iosColors.textSecondary,
             modifier = Modifier.padding(start = 12.dp)
         )

@@ -29,6 +29,7 @@ import java.util.UUID
 object TaskAttachmentHelper {
 
     private const val ATTACHMENTS_DIR = "attachments"
+    internal const val MAX_ATTACHMENT_BYTES = 25L * 1024 * 1024
     private const val THUMBNAIL_CACHE_MAX_DIMENSION = 256
     private val IMAGE_MIME_BY_EXTENSION = mapOf(
         "jpg" to "image/jpeg",
@@ -112,6 +113,18 @@ object TaskAttachmentHelper {
         return (fromAndroid ?: EXTENSION_BY_IMAGE_MIME[normalized])?.lowercase(Locale.US)
     }
 
+    internal fun resolveSafeAttachmentFile(attachmentsRoot: File, localPath: String): File? {
+        if (localPath.isBlank()) return null
+        val rootCanonical = runCatching { attachmentsRoot.canonicalFile }.getOrNull() ?: return null
+        val targetCanonical = runCatching { File(localPath).canonicalFile }.getOrNull() ?: return null
+        val rootPrefix = rootCanonical.path.trimEnd(File.separatorChar) + File.separatorChar
+        return targetCanonical.takeIf { it.path.startsWith(rootPrefix) }
+    }
+
+    private fun resolveSafeAttachmentFile(context: Context, localPath: String): File? {
+        return resolveSafeAttachmentFile(File(context.filesDir, ATTACHMENTS_DIR), localPath)
+    }
+
     fun copyUriToInternalStorage(context: Context, uri: Uri): TaskAttachment? {
         return runCatching {
             val resolver = context.contentResolver
@@ -131,6 +144,10 @@ object TaskAttachmentHelper {
                         }
                     }
                 }
+
+            if (reportedSize > MAX_ATTACHMENT_BYTES) {
+                return null
+            }
 
             val rawMimeType = resolver.getType(uri)
             val fallbackExt = extensionFromMimeType(rawMimeType)
@@ -163,13 +180,29 @@ object TaskAttachmentHelper {
             val destFile = File(attachmentsDir, "${attachmentId}_$storageFileName")
 
             val inputStream = resolver.openInputStream(uri) ?: return null
-            inputStream.use { input ->
-                destFile.outputStream().use { output ->
-                    input.copyTo(output)
+            var totalWritten = 0L
+            try {
+                inputStream.use { input ->
+                    destFile.outputStream().use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            totalWritten += read
+                            if (totalWritten > MAX_ATTACHMENT_BYTES) {
+                                throw IllegalStateException("Attachment exceeds max size")
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
                 }
+            } catch (e: Exception) {
+                runCatching { destFile.delete() }
+                return null
             }
 
-            val actualSize = destFile.length().takeIf { it > 0L }
+            val actualSize = totalWritten.takeIf { it > 0L }
+                ?: destFile.length().takeIf { it > 0L }
                 ?: reportedSize.coerceAtLeast(0L)
 
             TaskAttachment(
@@ -183,8 +216,8 @@ object TaskAttachmentHelper {
     }
 
     fun openAttachment(context: Context, attachment: TaskAttachment) {
-        val file = File(attachment.localPath)
-        if (!file.exists()) {
+        val file = resolveSafeAttachmentFile(context, attachment.localPath)
+        if (file == null || !file.exists() || !file.isFile) {
             Toast.makeText(context, "Файл не найден", Toast.LENGTH_SHORT).show()
             return
         }
@@ -228,8 +261,8 @@ object TaskAttachmentHelper {
             return false
         }
 
-        val file = File(attachment.localPath)
-        if (!file.exists() || !file.isFile) {
+        val file = resolveSafeAttachmentFile(context, attachment.localPath)
+        if (file == null || !file.exists() || !file.isFile) {
             Toast.makeText(context, "Не удалось скопировать фото", Toast.LENGTH_SHORT).show()
             return false
         }
@@ -261,23 +294,24 @@ object TaskAttachmentHelper {
         return thumbnailCache.get("$localPath@$maxDimensionPx")
     }
 
-    suspend fun decodeSampledBitmap(localPath: String, maxDimensionPx: Int): ImageBitmap? {
+    suspend fun decodeSampledBitmap(context: Context, localPath: String, maxDimensionPx: Int): ImageBitmap? {
         if (maxDimensionPx <= 0 || localPath.isBlank()) return null
 
-        val cacheKey = "$localPath@$maxDimensionPx"
+        val safeFile = resolveSafeAttachmentFile(context, localPath) ?: return null
+        val safePath = safeFile.absolutePath
+        val cacheKey = "$safePath@$maxDimensionPx"
         if (maxDimensionPx <= THUMBNAIL_CACHE_MAX_DIMENSION) {
             thumbnailCache.get(cacheKey)?.let { return it }
         }
 
         return withContext(Dispatchers.IO) {
             runCatching {
-                val file = File(localPath)
-                if (!file.exists() || !file.isFile) return@withContext null
+                if (!safeFile.exists() || !safeFile.isFile) return@withContext null
 
                 val boundsOptions = BitmapFactory.Options().apply {
                     inJustDecodeBounds = true
                 }
-                BitmapFactory.decodeFile(localPath, boundsOptions)
+                BitmapFactory.decodeFile(safePath, boundsOptions)
 
                 val outWidth = boundsOptions.outWidth
                 val outHeight = boundsOptions.outHeight
@@ -296,10 +330,10 @@ object TaskAttachmentHelper {
                     this.inSampleSize = inSampleSize
                     inPreferredConfig = Bitmap.Config.ARGB_8888
                 }
-                val decoded = BitmapFactory.decodeFile(localPath, decodeOptions) ?: return@withContext null
+                val decoded = BitmapFactory.decodeFile(safePath, decodeOptions) ?: return@withContext null
 
                 val orientation = runCatching {
-                    ExifInterface(localPath).getAttributeInt(
+                    ExifInterface(safePath).getAttributeInt(
                         ExifInterface.TAG_ORIENTATION,
                         ExifInterface.ORIENTATION_NORMAL
                     )
@@ -349,15 +383,33 @@ object TaskAttachmentHelper {
         }
     }
 
-    fun deleteLocalFile(attachment: TaskAttachment) {
+    fun deleteLocalFile(context: Context, attachment: TaskAttachment) {
         runCatching {
-            val prefix = "${attachment.localPath}@"
+            val safeFile = resolveSafeAttachmentFile(context, attachment.localPath) ?: return
+            val prefix = "${safeFile.absolutePath}@"
             thumbnailCache.snapshot().keys
-                .filter { it.startsWith(prefix) }
+                .filter { it.startsWith(prefix) || it.startsWith("${attachment.localPath}@") }
                 .forEach { thumbnailCache.remove(it) }
-            val file = File(attachment.localPath)
-            if (file.exists()) {
-                file.delete()
+            if (safeFile.exists() && safeFile.isFile) {
+                safeFile.delete()
+            }
+        }
+    }
+
+    fun cleanupOrphanedAttachments(context: Context, referencedPaths: Set<String>) {
+        runCatching {
+            val attachmentsDir = File(context.filesDir, ATTACHMENTS_DIR)
+            if (!attachmentsDir.exists() || !attachmentsDir.isDirectory) return
+            val keepCanonical = referencedPaths.mapNotNull {
+                resolveSafeAttachmentFile(attachmentsDir, it)?.path
+            }.toSet()
+            attachmentsDir.listFiles()?.forEach { file ->
+                if (file.isFile) {
+                    val canonical = runCatching { file.canonicalPath }.getOrNull()
+                    if (canonical != null && canonical !in keepCanonical) {
+                        file.delete()
+                    }
+                }
             }
         }
     }

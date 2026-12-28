@@ -39,9 +39,9 @@ class UserPreferencesRepository(context: Context) : PreferencesRepository {
 
     private val appContext: Context = context.applicationContext
 
-    private suspend fun notifyWidget() {
+    private fun notifyWidget() {
         try {
-            WeekFlowWidgetUpdater.forceUpdateAll(appContext)
+            WeekFlowWidgetUpdater.requestUpdateAll(appContext)
         } catch (_: Exception) {}
     }
 

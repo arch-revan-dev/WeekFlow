@@ -115,12 +115,12 @@ fun TaskItemRow(
     val isOverdue = taskDueDate != null && taskDueDate.isBefore(today) && !task.isCompleted
     val isDueToday = taskDueDate != null && taskDueDate.isEqual(today) && !task.isCompleted
 
-    val activityColor = linkedActivity?.let { ColorParser.parseHexColor(it.colorHex) } ?: IosBlue
+    val activityColor = linkedActivity?.let { ColorParser.parseHexColor(it.colorHex) } ?: iosColors.accent
 
     val priorityColor = when (task.priority) {
         TaskPriority.HIGH -> IosRed
         TaskPriority.MEDIUM -> IosOrange
-        TaskPriority.LOW -> IosBlue
+        TaskPriority.LOW -> iosColors.accent
         TaskPriority.NONE -> iosColors.textSecondary
     }
 
@@ -151,7 +151,7 @@ fun TaskItemRow(
             .then(
                 if (effectiveActionsVisible) {
                     Modifier.border(
-                        BorderStroke(width = 1.2.dp, color = IosBlue.copy(alpha = 0.75f)),
+                        BorderStroke(width = 1.2.dp, color = iosColors.accent.copy(alpha = 0.75f)),
                         taskShape
                     )
                 } else {
@@ -172,7 +172,7 @@ fun TaskItemRow(
                 }
             )
             .alpha(contentAlpha)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -182,8 +182,7 @@ fun TaskItemRow(
                 // Circular Priority Checkbox aligned with top title line
                 Box(
                     modifier = Modifier
-                        .padding(top = 1.dp)
-                        .size(23.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .background(checkboxBgColor)
                         .border(
@@ -204,7 +203,7 @@ fun TaskItemRow(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = "Выполнено",
                             tint = Color.White,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -310,14 +309,14 @@ fun TaskItemRow(
                                 linkedActivity?.let { act ->
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(RoundedCornerShape(8.dp))
                                             .background(activityColor.copy(alpha = 0.12f))
-                                            .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = act.shortName.ifBlank { act.name },
                                             fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.Medium,
                                             color = activityColor,
                                             maxLines = 1,
                                             softWrap = false,

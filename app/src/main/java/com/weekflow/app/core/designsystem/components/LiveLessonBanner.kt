@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosGreen
 import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.TabularFeatureSettings
 import com.weekflow.app.core.designsystem.weekFlowCardSurface
 import com.weekflow.app.core.util.ColorParser
 import com.weekflow.app.core.util.DateTimeUtils
@@ -77,31 +79,30 @@ fun LiveLessonBanner(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(IosGreen.copy(alpha = if (isDark) 0.18f else 0.12f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                            .background(IosGreen.copy(alpha = if (isDark) 0.16f else 0.11f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // Pulsing green live indicator
                         Box(
                             modifier = Modifier
-                                .size(7.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
                                 .background(IosGreen)
                         )
                         Text(
-                            text = "СЕЙЧАС ИДЕТ",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = IosGreen,
-                            letterSpacing = 0.5.sp
+                            text = "Сейчас идёт",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = IosGreen
                         )
                     }
 
                     Text(
                         text = "Осталось ${DateTimeUtils.formatMinutesDuration(liveStatus.minutesLeftInCurrent)}",
+                        style = TextStyle(fontFeatureSettings = TabularFeatureSettings),
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = iosColors.textSecondary
                     )
                 }

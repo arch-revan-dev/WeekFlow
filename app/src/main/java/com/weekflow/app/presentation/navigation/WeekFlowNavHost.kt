@@ -4,10 +4,8 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -55,12 +53,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +69,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -98,8 +97,10 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import com.weekflow.app.domain.model.SchedulePreset
 import com.weekflow.app.domain.model.Slot
 import com.weekflow.app.domain.model.Task
+import com.weekflow.app.domain.model.UserPreferences
 import com.weekflow.app.domain.repository.NotificationLogRepository
 import com.weekflow.app.domain.repository.PreferencesRepository
 import com.weekflow.app.domain.repository.ScheduleRepository
@@ -190,12 +191,21 @@ fun WeekFlowNavHost(
     val calculateNextLessonDateUseCase: CalculateNextLessonDateUseCase = koinInject()
     val detectActiveOrRecentActivityUseCase: DetectActiveOrRecentActivityUseCase = koinInject()
 
-    val scheduleUiState by scheduleViewModel.uiState.collectAsState()
-    val tasksUiState by tasksViewModel.uiState.collectAsState()
-    val updateState by gitHubUpdateManager.state.collectAsState()
-    val notificationLogs by notificationLogRepository.getAllLogs().collectAsState(initial = emptyList())
-    val unreadNotificationsCount by notificationLogRepository.getUnreadCount().collectAsState(initial = 0)
-    val activeAppProfile = scheduleUiState.activePreset.appProfile
+    val preferences by preferencesRepository.userPreferences.collectAsStateWithLifecycle(
+        initialValue = UserPreferences()
+    )
+    val allPresets by scheduleRepository.getAllPresets().collectAsStateWithLifecycle(
+        initialValue = listOf(SchedulePreset.DEFAULT_PRESET)
+    )
+    val updateState by gitHubUpdateManager.state.collectAsStateWithLifecycle()
+    val unreadNotificationsCount by notificationLogRepository.getUnreadCount().collectAsStateWithLifecycle(
+        initialValue = 0
+    )
+    val activeAppProfile = remember(allPresets, preferences.activePresetId) {
+        (allPresets.firstOrNull { it.id == preferences.activePresetId }
+            ?: allPresets.firstOrNull()
+            ?: SchedulePreset.DEFAULT_PRESET).appProfile
+    }
 
     var currentTab by remember { mutableStateOf(NavigationTab.SCHEDULE) }
     var activeSheet by remember { mutableStateOf<ActiveSheet>(ActiveSheet.None) }
@@ -206,18 +216,6 @@ fun WeekFlowNavHost(
 
     LaunchedEffect(Unit) {
         gitHubUpdateManager.checkIfDue()
-    }
-
-    LaunchedEffect(
-        scheduleUiState.activePreset.id,
-        scheduleUiState.allSlots.size,
-        scheduleUiState.allTasks.size,
-        scheduleUiState.preferences.isTwoWeekCycleEnabled,
-        scheduleUiState.preferences.invertWeekCycle
-    ) {
-        try {
-            WeekFlowWidgetUpdater.forceUpdateAll(context)
-        } catch (_: Exception) {}
     }
 
     LaunchedEffect(initialAction) {
@@ -244,7 +242,6 @@ fun WeekFlowNavHost(
     fun notifyWidgetUpdate() {
         scope.launch {
             try {
-                WeekFlowWidgetUpdater.forceUpdateAll(context)
                 notificationScheduler.rescheduleAllNotifications()
             } catch (_: Exception) {}
         }
@@ -263,7 +260,7 @@ fun WeekFlowNavHost(
         }
     }
 
-    val bottomBarStyle = scheduleUiState.preferences.bottomBarStyle
+    val bottomBarStyle = preferences.bottomBarStyle
     val surfaceStyle = LocalAppSurfaceStyle.current
     val isFloatingCapsule = bottomBarStyle != BottomBarStyle.CLASSIC
     val hazeState = rememberHazeState()
@@ -276,7 +273,7 @@ fun WeekFlowNavHost(
         when (currentTab) {
             NavigationTab.SCHEDULE -> {
                 activeSheet = ActiveSheet.AddSlot(
-                    defaultDayOfWeek = scheduleUiState.selectedDate.dayOfWeek.value
+                    defaultDayOfWeek = scheduleViewModel.uiState.value.selectedDate.dayOfWeek.value
                 )
             }
             NavigationTab.CALENDAR -> {
@@ -522,9 +519,11 @@ fun WeekFlowNavHost(
             }
         }
 
-        // Active Bottom Sheets
-        val currentPresetId = scheduleUiState.activePreset.id
-        when (val sheet = activeSheet) {
+        // Active Bottom Sheets (collect heavy scheduleUiState only while a sheet is open)
+        if (activeSheet != ActiveSheet.None) {
+            val scheduleUiState by scheduleViewModel.uiState.collectAsStateWithLifecycle()
+            val currentPresetId = scheduleUiState.activePreset.id
+            when (val sheet = activeSheet) {
             is ActiveSheet.AddSlot -> {
                 SlotEditorSheet(
                     initialSlot = null,
@@ -632,7 +631,7 @@ fun WeekFlowNavHost(
                 )
             }
             is ActiveSheet.ViewTask -> {
-                val liveTask = tasksUiState.rawAllTasks.firstOrNull { it.id == sheet.taskId }
+                val liveTask = scheduleUiState.rawAllTasks.firstOrNull { it.id == sheet.taskId }
                     ?: scheduleUiState.allTasks.firstOrNull { it.id == sheet.taskId }
                     ?: sheet.fallbackTask
                 val linkedAct = liveTask.linkedActivityId?.let { actId ->
@@ -810,6 +809,7 @@ fun WeekFlowNavHost(
                 }
             }
             ActiveSheet.None -> {}
+            }
         }
 
         navFocusTimerTitle?.let { timerTitle ->
@@ -840,9 +840,12 @@ fun WeekFlowNavHost(
         }
 
         if (showNotificationCenter) {
+            val notificationLogs by notificationLogRepository.getAllLogs().collectAsStateWithLifecycle(
+                initialValue = emptyList()
+            )
             NotificationCenterSheet(
                 logs = notificationLogs,
-                preferences = scheduleUiState.preferences,
+                preferences = preferences,
                 onMarkRead = { id ->
                     scope.launch { notificationLogRepository.markRead(id) }
                 },
@@ -938,7 +941,7 @@ private fun ClassicDockedBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(54.dp)
                     .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
@@ -954,7 +957,7 @@ private fun ClassicDockedBottomBar(
                                 interactionSource = interactionSource,
                                 indication = null
                             ) { onSelectTab(tab) }
-                            .padding(vertical = 3.dp),
+                            .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
@@ -963,7 +966,7 @@ private fun ClassicDockedBottomBar(
                                 .size(width = 44.dp, height = 24.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isSelected) IosBlue.copy(alpha = if (iosColors.isDark) 0.20f else 0.12f)
+                                    if (isSelected) iosColors.accent.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f)
                                     else Color.Transparent
                                 ),
                             contentAlignment = Alignment.Center
@@ -971,16 +974,17 @@ private fun ClassicDockedBottomBar(
                             Icon(
                                 imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = tab.title,
-                                tint = if (isSelected) IosBlue else iosColors.textSecondary,
+                                tint = if (isSelected) iosColors.accent else iosColors.textSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = tab.title,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) IosBlue else iosColors.textSecondary
+                            color = if (isSelected) iosColors.accent else iosColors.textSecondary
                         )
                     }
                 }
@@ -1031,66 +1035,68 @@ private fun FloatingCapsuleBottomBar(
     val glassCapsuleRim = if (isGlass) {
         if (isDark) {
             Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
+                listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.05f))
             )
         } else {
             Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.96f), Color.Black.copy(alpha = 0.08f))
+                listOf(Color.White.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.07f))
             )
         }
     } else null
 
     val activePillFill = when {
         isGlass && isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.08f))
+            listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f))
         )
         isGlass && !isDark -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.92f), IosBlue.copy(alpha = 0.10f))
+            listOf(Color.White.copy(alpha = 0.90f), iosColors.accent.copy(alpha = 0.10f))
         )
         surfaceStyle == AppSurfaceStyle.FROSTED && isDark -> Brush.verticalGradient(
             listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.09f))
         )
         surfaceStyle == AppSurfaceStyle.FROSTED && !isDark -> Brush.verticalGradient(
-            listOf(IosBlue.copy(alpha = 0.12f), IosBlue.copy(alpha = 0.09f))
+            listOf(iosColors.accent.copy(alpha = 0.12f), iosColors.accent.copy(alpha = 0.09f))
         )
         isDark -> Brush.verticalGradient(
             listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.10f))
         )
         else -> Brush.verticalGradient(
-            listOf(IosBlue.copy(alpha = 0.11f), IosBlue.copy(alpha = 0.11f))
+            listOf(iosColors.accent.copy(alpha = 0.11f), iosColors.accent.copy(alpha = 0.11f))
         )
     }
 
     val topSheenOverlay = if (isGlass) {
         Brush.verticalGradient(
             colors = if (isDark) {
-                listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)
+                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
             } else {
-                listOf(Color.White.copy(alpha = 0.42f), Color.Transparent)
+                listOf(Color.White.copy(alpha = 0.32f), Color.Transparent)
             }
         )
     } else null
 
     val solidCapsuleBg = if (isDark) Color(0xFF1A1B20) else Color(0xFFFFFFFF)
+    val darkHairlineColor = Color.White.copy(alpha = 0.08f)
     val showFabNow = showQuickAdd && currentTab != NavigationTab.SETTINGS
+    val density = LocalDensity.current
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
                 .height(56.dp)
                 .shadow(
-                    elevation = if (isDark) 16.dp else 10.dp,
+                    elevation = if (isDark) 4.dp else 8.dp,
                     shape = capsuleShape,
-                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.14f),
-                    spotColor = Color.Black.copy(alpha = if (isDark) 0.60f else 0.16f)
+                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.10f),
+                    spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.12f)
                 )
                 .clip(capsuleShape)
                 .then(
@@ -1099,29 +1105,27 @@ private fun FloatingCapsuleBottomBar(
                 )
                 .then(if (topSheenOverlay != null) Modifier.background(topSheenOverlay) else Modifier)
                 .then(
-                    if (glassCapsuleRim != null) {
-                        Modifier.border(width = 0.85.dp, brush = glassCapsuleRim, shape = capsuleShape)
-                    } else {
-                        Modifier
+                    when {
+                        glassCapsuleRim != null -> Modifier.border(width = 0.8.dp, brush = glassCapsuleRim, shape = capsuleShape)
+                        isDark -> Modifier.border(width = 0.75.dp, color = darkHairlineColor, shape = capsuleShape)
+                        else -> Modifier
                     }
                 )
                 .padding(4.dp)
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val slotWidth = maxWidth / tabs.size
-                val pillOffsetX by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex,
-                    animationSpec = spring(
-                        dampingRatio = 0.80f,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "CapsulePillOffset"
+                val targetOffsetPx = with(density) { (slotWidth * selectedIndex).toPx() }
+                val pillOffsetPx by animateFloatAsState(
+                    targetValue = targetOffsetPx,
+                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                    label = "CapsulePillOffsetPx"
                 )
 
-                // Sliding selection pill (clean borderless tonal fill)
+                // Sliding selection pill (zero relayouts via graphicsLayer translationX)
                 Box(
                     modifier = Modifier
-                        .offset(x = pillOffsetX)
+                        .graphicsLayer { translationX = pillOffsetPx }
                         .width(slotWidth)
                         .fillMaxHeight()
                         .clip(innerPillShape)
@@ -1135,17 +1139,9 @@ private fun FloatingCapsuleBottomBar(
                     tabs.forEach { tab ->
                         val isSelected = tab == currentTab
                         val interactionSource = remember { MutableInteractionSource() }
-                        val iconScale by animateFloatAsState(
-                            targetValue = if (isSelected) 1.07f else 0.96f,
-                            animationSpec = spring(
-                                dampingRatio = 0.65f,
-                                stiffness = Spring.StiffnessMedium
-                            ),
-                            label = "CapsuleIconScale"
-                        )
                         val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) IosBlue else iosColors.textSecondary,
-                            animationSpec = tween(durationMillis = 160),
+                            targetValue = if (isSelected) iosColors.accent else iosColors.textSecondary,
+                            animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
                             label = "CapsuleContentColor"
                         )
 
@@ -1164,18 +1160,13 @@ private fun FloatingCapsuleBottomBar(
                                 imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = tab.title,
                                 tint = contentColor,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .graphicsLayer(
-                                        scaleX = iconScale,
-                                        scaleY = iconScale
-                                    )
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.height(1.5.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = tab.title,
-                                fontSize = 9.5.sp,
-                                lineHeight = 11.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = contentColor,
                                 maxLines = 1
@@ -1188,34 +1179,32 @@ private fun FloatingCapsuleBottomBar(
 
         AnimatedVisibility(
             visible = showFabNow,
-            enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.72f)),
-            exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.8f)
+            enter = fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                scaleIn(initialScale = 0.88f, animationSpec = tween(180, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                scaleOut(targetScale = 0.88f, animationSpec = tween(140, easing = FastOutSlowInEasing))
         ) {
             val fabInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .size(56.dp)
                     .shadow(
-                        elevation = if (isDark) 16.dp else 10.dp,
+                        elevation = if (isDark) 4.dp else 8.dp,
                         shape = CircleShape,
-                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.14f),
-                        spotColor = Color.Black.copy(alpha = if (isDark) 0.60f else 0.16f)
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.10f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.12f)
                     )
                     .clip(CircleShape)
                     .then(
                         if (useBlur) Modifier.hazeEffect(state = hazeState, style = capsuleBlurStyle)
-                        else Modifier.background(IosBlue)
+                        else Modifier.background(iosColors.accent)
                     )
                     .then(if (topSheenOverlay != null) Modifier.background(topSheenOverlay) else Modifier)
                     .then(
-                        if (glassCapsuleRim != null) {
-                            Modifier.border(
-                                width = 0.85.dp,
-                                brush = glassCapsuleRim,
-                                shape = CircleShape
-                            )
-                        } else {
-                            Modifier
+                        when {
+                            glassCapsuleRim != null -> Modifier.border(width = 0.8.dp, brush = glassCapsuleRim, shape = CircleShape)
+                            isDark && useBlur -> Modifier.border(width = 0.75.dp, color = darkHairlineColor, shape = CircleShape)
+                            else -> Modifier
                         }
                     )
                     .clickable(
@@ -1227,8 +1216,8 @@ private fun FloatingCapsuleBottomBar(
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = "Добавить",
-                    tint = if (useBlur) IosBlue else Color.White,
-                    modifier = Modifier.size(25.dp)
+                    tint = if (useBlur) iosColors.accent else Color.White,
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }

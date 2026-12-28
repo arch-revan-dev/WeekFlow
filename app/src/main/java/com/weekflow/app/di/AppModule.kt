@@ -44,7 +44,7 @@ val appModule = module {
                 WeekFlowDatabase.MIGRATION_9_10
             )
             .addCallback(WeekFlowDatabase.DEFAULT_PRESET_CALLBACK)
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigrationFrom(1)
             .build()
     }
 

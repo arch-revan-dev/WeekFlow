@@ -315,7 +315,7 @@ fun EventsTimelineGridView(
                     for (hour in 0 until hoursCount) {
                         val yHourDp = (hour * hourHeightDpVal).dp
                         Text(
-                            text = String.format("%02d:00", hour),
+                            text = String.format(java.util.Locale.US, "%02d:00", hour),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = iosColors.textPrimary,
@@ -325,7 +325,7 @@ fun EventsTimelineGridView(
                         )
                         if (hourHeightDpVal >= 85f) {
                             Text(
-                                text = String.format("%02d:30", hour),
+                                text = String.format(java.util.Locale.US, "%02d:30", hour),
                                 fontSize = 9.5.sp,
                                 color = iosColors.textSecondary.copy(alpha = 0.7f),
                                 modifier = Modifier
@@ -335,7 +335,7 @@ fun EventsTimelineGridView(
                         }
                         if (hourHeightDpVal > 125f) {
                             Text(
-                                text = String.format("%02d:15", hour),
+                                text = String.format(java.util.Locale.US, "%02d:15", hour),
                                 fontSize = 8.5.sp,
                                 color = iosColors.textSecondary.copy(alpha = 0.55f),
                                 modifier = Modifier
@@ -343,7 +343,7 @@ fun EventsTimelineGridView(
                                     .width(timeColWidth - 8.dp)
                             )
                             Text(
-                                text = String.format("%02d:45", hour),
+                                text = String.format(java.util.Locale.US, "%02d:45", hour),
                                 fontSize = 8.5.sp,
                                 color = iosColors.textSecondary.copy(alpha = 0.55f),
                                 modifier = Modifier

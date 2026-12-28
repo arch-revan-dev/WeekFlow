@@ -103,6 +103,12 @@ class GitHubUpdateManagerTest {
                 "https://example.com/WeekFlow.apk"
             )
         )
+        assertFalse(
+            GitHubUpdateManager.isTrustedDownloadUrl(
+                "https://github.com.evil.com/WeekFlow.apk"
+            )
+        )
+        assertFalse(GitHubUpdateManager.isTrustedDownloadUrl("javascript:alert(1)"))
         assertFalse(GitHubUpdateManager.isTrustedDownloadUrl("not a url"))
     }
 

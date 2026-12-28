@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -37,7 +36,8 @@ data class IosColors(
     val textSecondary: Color,
     val separator: Color,
     val accent: Color,
-    val isDark: Boolean = false
+    val isDark: Boolean = false,
+    val textMuted: Color = textSecondary
 )
 
 val LocalIosColors = staticCompositionLocalOf {
@@ -49,7 +49,8 @@ val LocalIosColors = staticCompositionLocalOf {
         textSecondary = IosLightTextSecondary,
         separator = IosLightSeparator,
         accent = IosBlue,
-        isDark = false
+        isDark = false,
+        textMuted = IosLightTextMuted
     )
 }
 
@@ -61,7 +62,8 @@ private val LightIosColors = IosColors(
     textSecondary = IosLightTextSecondary,
     separator = IosLightSeparator,
     accent = IosBlue,
-    isDark = false
+    isDark = false,
+    textMuted = IosLightTextMuted
 )
 
 private val DarkIosColors = IosColors(
@@ -71,8 +73,9 @@ private val DarkIosColors = IosColors(
     textPrimary = IosDarkTextPrimary,
     textSecondary = IosDarkTextSecondary,
     separator = IosDarkSeparator,
-    accent = IosBlue,
-    isDark = true
+    accent = IosBlueDark,
+    isDark = true,
+    textMuted = IosDarkTextMuted
 )
 
 private val LightMaterialColorScheme = lightColorScheme(
@@ -89,7 +92,7 @@ private val LightMaterialColorScheme = lightColorScheme(
 )
 
 private val DarkMaterialColorScheme = darkColorScheme(
-    primary = IosBlue,
+    primary = IosBlueDark,
     onPrimary = Color.White,
     background = IosDarkBackground,
     onBackground = IosDarkTextPrimary,
@@ -119,7 +122,7 @@ fun iosSwitchColors(): SwitchColors {
 }
 
 @Composable
-fun iosPrimaryButtonColors(containerColor: Color = IosBlue): ButtonColors {
+fun iosPrimaryButtonColors(containerColor: Color = LocalIosColors.current.accent): ButtonColors {
     val isDark = LocalIosColors.current.isDark
     return ButtonDefaults.buttonColors(
         containerColor = containerColor,
@@ -140,7 +143,8 @@ private val GlassLightIosColors = IosColors(
     textSecondary = IosLightTextSecondary,
     separator = Color(0xFFD5DAE4),
     accent = IosBlue,
-    isDark = false
+    isDark = false,
+    textMuted = IosLightTextMuted
 )
 
 private val GlassDarkIosColors = IosColors(
@@ -150,8 +154,9 @@ private val GlassDarkIosColors = IosColors(
     textPrimary = IosDarkTextPrimary,
     textSecondary = IosDarkTextSecondary,
     separator = Color(0xFF2B2E38),
-    accent = IosBlue,
-    isDark = true
+    accent = IosBlueDark,
+    isDark = true,
+    textMuted = IosDarkTextMuted
 )
 
 /**
@@ -194,14 +199,14 @@ fun Modifier.weekFlowCardSurface(
     val hairlineRim = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.12f),
                 Color.White.copy(alpha = 0.04f)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.96f),
+                Color.White.copy(alpha = 0.68f),
                 Color.Black.copy(alpha = 0.06f)
             )
         )
@@ -238,8 +243,6 @@ fun WeekFlowTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = Color.Transparent.toArgb()
-                window.navigationBarColor = Color.Transparent.toArgb()
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = !isDark
                 insetsController.isAppearanceLightNavigationBars = !isDark

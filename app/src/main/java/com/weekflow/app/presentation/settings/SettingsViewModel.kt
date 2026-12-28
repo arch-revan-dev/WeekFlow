@@ -28,6 +28,7 @@ import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.domain.repository.UndoSnapshotInfo
 import com.weekflow.app.domain.usecase.ImportExportScheduleUseCase
 import com.weekflow.app.domain.usecase.ImportMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -128,9 +130,9 @@ class SettingsViewModel(
             importValidationResult = validationResult,
             selectedImportMode = importMode
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
-        started = SharingStarted.Eagerly,
+        started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState()
     )
 
@@ -249,7 +251,7 @@ class SettingsViewModel(
         val clip = ClipData.newPlainText("WeekFlow AI Prompt", AiPromptBuilder.buildSystemPrompt(uiState.value.activePreset))
         clipboard.setPrimaryClip(clip)
         viewModelScope.launch {
-            _uiEffect.emit(SettingsUiEffect.ShowToast("Системный промпт v4.4 скопирован в буфер обмена!"))
+            _uiEffect.emit(SettingsUiEffect.ShowToast("Системный промпт скопирован"))
         }
     }
 
@@ -311,7 +313,7 @@ class SettingsViewModel(
             val restored = scheduleRepository.restoreLastUndoSnapshot()
             if (restored) {
                 rescheduleNotifications()
-                _uiEffect.emit(SettingsUiEffect.ShowToast("Предыдущее состояние восстановлено!"))
+                _uiEffect.emit(SettingsUiEffect.ShowToast("Предыдущее состояние восстановлено"))
             }
         }
     }

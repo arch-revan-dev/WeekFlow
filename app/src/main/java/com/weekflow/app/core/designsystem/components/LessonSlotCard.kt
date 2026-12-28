@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,8 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalIosColors
+import com.weekflow.app.core.designsystem.TabularFeatureSettings
 import com.weekflow.app.core.localization.LocalAppProfile
 import com.weekflow.app.core.util.ColorParser
+import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.AppSurfaceStyle
 import com.weekflow.app.domain.model.CardDensity
 import com.weekflow.app.domain.model.ScheduleCardStyle
@@ -73,6 +76,8 @@ fun LessonSlotCard(
     showProgressBar: Boolean = true,
     isTwoWeekCycleEnabled: Boolean = false,
     isToday: Boolean = false,
+    isOngoingOverride: Boolean? = null,
+    progressOverride: Float? = null,
     slotGrade: String? = null,
     onStartFocusTimer: (() -> Unit)? = null,
     onStartInteractiveSession: (() -> Unit)? = null
@@ -87,17 +92,23 @@ fun LessonSlotCard(
     val activityColor = ColorParser.parseHexColor(details.activity.colorHex)
     val cornerShape = RoundedCornerShape(cornerRadiusDp.dp)
 
-    // Calculate if slot is currently ongoing (strictly on today's date)
-    val now = LocalTime.now()
+    // Prefer deterministic live status from GetDayScheduleUseCase when provided
     val startTime = details.slot.parseStartTime()
     val endTime = details.slot.parseEndTime()
-    val isOngoing = isToday && !now.isBefore(startTime) && !now.isAfter(endTime)
-
-    val progressFraction = if (isOngoing) {
-        val totalMins = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(1)
-        val elapsedMins = Duration.between(startTime, now).toMinutes().coerceIn(0, totalMins)
-        elapsedMins.toFloat() / totalMins.toFloat()
-    } else 0f
+    val isOngoing: Boolean
+    val progressFraction: Float
+    if (isOngoingOverride != null) {
+        isOngoing = isOngoingOverride
+        progressFraction = if (isOngoing) (progressOverride ?: 0f).coerceIn(0f, 1f) else 0f
+    } else {
+        val now = LocalTime.now()
+        isOngoing = isToday && !now.isBefore(startTime) && !now.isAfter(endTime)
+        progressFraction = if (isOngoing) {
+            val totalMins = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(1)
+            val elapsedMins = Duration.between(startTime, now).toMinutes().coerceIn(0, totalMins)
+            elapsedMins.toFloat() / totalMins.toFloat()
+        } else 0f
+    }
 
     val animatedProgress by animateFloatAsState(targetValue = progressFraction, label = "LessonProgress")
 
@@ -256,9 +267,9 @@ fun LessonSlotCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    start = if (cardStyle == ScheduleCardStyle.LEFT_ACCENT) 16.dp else 13.dp,
+                    start = if (cardStyle == ScheduleCardStyle.LEFT_ACCENT) 16.dp else 12.dp,
                     top = verticalPadding,
-                    end = 13.dp,
+                    end = 12.dp,
                     bottom = verticalPadding
                 )
         ) {
@@ -268,26 +279,29 @@ fun LessonSlotCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val tabularStyle = TextStyle(fontFeatureSettings = TabularFeatureSettings)
                 // Left time block tailored to each card style
                 when (cardStyle) {
                     ScheduleCardStyle.OUTLINED -> {
-                        // Outlined style: Clean borderless tinted time capsule
+                        // Outlined style: Clean borderless tinted time capsule (nested radius)
                         Column(
                             modifier = Modifier
-                                .width(66.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(activityColor.copy(alpha = if (isDark) 0.18f else 0.11f))
+                                .width(68.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(activityColor.copy(alpha = if (isDark) 0.16f else 0.11f))
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 text = details.slot.startTime,
+                                style = tabularStyle,
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = activityColor
                             )
                             Text(
                                 text = details.slot.endTime,
+                                style = tabularStyle,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = iosColors.textSecondary
@@ -296,7 +310,7 @@ fun LessonSlotCard(
                             Text(
                                 text = itemLabel,
                                 fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 color = activityColor,
                                 maxLines = 1,
                                 softWrap = false,
@@ -310,17 +324,19 @@ fun LessonSlotCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(
-                                modifier = Modifier.width(54.dp),
+                                modifier = Modifier.width(56.dp),
                                 horizontalAlignment = Alignment.End
                             ) {
                                 Text(
                                     text = details.slot.startTime,
+                                    style = tabularStyle,
                                     fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = iosColors.textPrimary
                                 )
                                 Text(
                                     text = details.slot.endTime,
+                                    style = tabularStyle,
                                     fontSize = 11.sp,
                                     color = iosColors.textSecondary
                                 )
@@ -335,10 +351,10 @@ fun LessonSlotCard(
                                     overflow = TextOverflow.Clip
                                 )
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Box(
                                 modifier = Modifier
-                                    .width(3.5.dp)
+                                    .width(4.dp)
                                     .height(44.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(activityColor)
@@ -348,30 +364,32 @@ fun LessonSlotCard(
                     else -> {
                         // LEFT_ACCENT & SOFT_TINT: Bold time + tinted period pill
                         Column(
-                            modifier = Modifier.width(66.dp)
+                            modifier = Modifier.width(68.dp)
                         ) {
                             Text(
                                 text = details.slot.startTime,
+                                style = tabularStyle,
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = iosColors.textPrimary
                             )
                             Text(
                                 text = details.slot.endTime,
+                                style = tabularStyle,
                                 fontSize = 12.sp,
                                 color = iosColors.textSecondary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(activityColor.copy(alpha = if (isDark) 0.22f else 0.14f))
-                                    .padding(horizontal = 5.dp, vertical = 1.5.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(activityColor.copy(alpha = if (isDark) 0.20f else 0.13f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = itemLabel,
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Medium,
                                     color = activityColor,
                                     maxLines = 1,
                                     softWrap = false,
@@ -603,7 +621,7 @@ fun LessonSlotCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 val namesPreview = details.slot.sessionItems.joinToString(", ") { it.title }
                 Text(
-                    text = "${pluralizeRu(details.slot.sessionItems.size, "упражнение", "упражнения", "упражнений")}: $namesPreview",
+                    text = "${DateTimeUtils.pluralizeRu(details.slot.sessionItems.size, "упражнение", "упражнения", "упражнений")}: $namesPreview",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = activityColor,
@@ -755,16 +773,5 @@ fun LessonSlotCard(
                 trackColor = activityColor.copy(alpha = 0.2f)
             )
         }
-    }
-}
-
-private fun pluralizeRu(count: Int, one: String, few: String, many: String): String {
-    val mod100 = kotlin.math.abs(count) % 100
-    val mod10 = mod100 % 10
-    return when {
-        mod100 in 11..19 -> "$count $many"
-        mod10 == 1 -> "$count $one"
-        mod10 in 2..4 -> "$count $few"
-        else -> "$count $many"
     }
 }

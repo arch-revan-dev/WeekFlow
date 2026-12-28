@@ -110,6 +110,9 @@ interface EventDao {
     @Query("SELECT * FROM events")
     suspend fun getAllList(): List<EventEntity>
 
+    @Query("SELECT * FROM events WHERE presetId = :presetId ORDER BY dateIso ASC, startTime ASC")
+    suspend fun getByPresetList(presetId: String): List<EventEntity>
+
     @Query("SELECT * FROM events WHERE dateIso = :dateIso ORDER BY isAllDay DESC, startTime ASC")
     fun getByDate(dateIso: String): Flow<List<EventEntity>>
 
@@ -142,6 +145,9 @@ interface TaskDao {
 
     @Query("SELECT * FROM tasks")
     suspend fun getAllList(): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks WHERE presetId = :presetId ORDER BY isCompleted ASC, dueDateIso ASC")
+    suspend fun getByPresetList(presetId: String): List<TaskEntity>
 
     @Query("SELECT * FROM tasks WHERE dueDateIso = :dateIso ORDER BY isCompleted ASC")
     fun getByDueDate(dateIso: String): Flow<List<TaskEntity>>

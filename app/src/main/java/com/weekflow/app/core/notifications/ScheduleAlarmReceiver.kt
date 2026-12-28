@@ -3,6 +3,7 @@ package com.weekflow.app.core.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.SchedulePreset
 import com.weekflow.app.domain.model.WeekCycle
 import com.weekflow.app.domain.repository.PreferencesRepository
@@ -48,17 +49,20 @@ class ScheduleAlarmReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 when (alarmType) {
                     ALARM_TYPE_LESSON -> {
-                        val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1)
-                        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Напоминание о занятии"
-                        val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "Скоро начнется занятие"
-                        val tasksCount = intent.getIntExtra(EXTRA_TASKS_COUNT, 0)
+                        val preferences = preferencesRepository.userPreferences.first()
+                        if (preferences.notificationsEnabled) {
+                            val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1)
+                            val title = intent.getStringExtra(EXTRA_TITLE) ?: "Напоминание о занятии"
+                            val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "Скоро начнется занятие"
+                            val tasksCount = intent.getIntExtra(EXTRA_TASKS_COUNT, 0)
 
-                        notificationHelper.showLessonReminderNotification(
-                            id = notifId,
-                            title = title,
-                            message = message,
-                            tasksCount = tasksCount
-                        )
+                            notificationHelper.showLessonReminderNotification(
+                                id = notifId,
+                                title = title,
+                                message = message,
+                                tasksCount = tasksCount
+                            )
+                        }
                     }
 
                     ALARM_TYPE_EVENING_SUMMARY -> {
@@ -91,7 +95,8 @@ class ScheduleAlarmReceiver : BroadcastReceiver(), KoinComponent {
                             val title = "План на завтра (${tomorrowPreset.iconEmoji} ${tomorrowPreset.name})"
                             val message = if (tomorrowSlots.isNotEmpty()) {
                                 val firstTime = tomorrowSlots.first().startTime
-                                "План на завтра: ${tomorrowSlots.size} занятий (первое в $firstTime) • Невыполненных задач: ${tomorrowTasks.size}"
+                                val lessonsLabel = DateTimeUtils.pluralizeRu(tomorrowSlots.size, "занятие", "занятия", "занятий")
+                                "План на завтра: $lessonsLabel (первое в $firstTime) • Невыполненных задач: ${tomorrowTasks.size}"
                             } else {
                                 "Завтра занятий нет • Активных задач: ${tomorrowTasks.size}"
                             }
@@ -118,8 +123,9 @@ class ScheduleAlarmReceiver : BroadcastReceiver(), KoinComponent {
                             }
 
                             if (todayTasks.isNotEmpty()) {
-                                val title = "📌 Задачи на сегодня"
-                                val message = "Не забудьте: сегодня срок сдачи ${todayTasks.size} задач!"
+                                val title = "Задачи на сегодня"
+                                val tasksLabel = DateTimeUtils.pluralizeRu(todayTasks.size, "задача", "задачи", "задач")
+                                val message = "Сегодня срок сдачи: $tasksLabel"
                                 notificationHelper.showTaskDeadlinesNotification(title, message)
                             }
                         }

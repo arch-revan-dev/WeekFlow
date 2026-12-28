@@ -47,6 +47,13 @@ class GetMonthCalendarUseCase(
         val endGridDate = lastOfMonth.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
 
         val activityColorMap = activities.associate { it.id to it.colorHex }
+        val slotsByDay = slots.groupBy { it.dayOfWeek }
+        val pendingTaskCountByDate = tasks
+            .asSequence()
+            .filter { !it.isCompleted && it.dueDateIso != null }
+            .groupingBy { it.dueDateIso!! }
+            .eachCount()
+        val vacationRanges = vacations.map { it.parseStartDate() to it.parseEndDate() }
 
         val result = mutableListOf<CalendarDayUiModel>()
         var cursor = startGridDate
@@ -65,23 +72,22 @@ class GetMonthCalendarUseCase(
                     isHoliday = true
                 }
             }
-            val isVacation = vacations.any { it.contains(date) }
+            val isVacation = vacationRanges.any { (start, end) -> !date.isBefore(start) && !date.isAfter(end) }
 
             // Слоты
             val activeCycle = calculateWeekCycleUseCase(date, preferences)
             val dayOfWeekVal = date.dayOfWeek.value
-            val matchingSlots = slots.filter { slot ->
-                slot.dayOfWeek == dayOfWeekVal &&
-                    (!preferences.isTwoWeekCycleEnabled ||
-                        slot.weekCycle == WeekCycle.EVERY_WEEK ||
-                        slot.weekCycle == activeCycle)
+            val matchingSlots = slotsByDay[dayOfWeekVal].orEmpty().filter { slot ->
+                !preferences.isTwoWeekCycleEnabled ||
+                    slot.weekCycle == WeekCycle.EVERY_WEEK ||
+                    slot.weekCycle == activeCycle
             }
 
             // События
             val dayEvents = events.filter { it.occursOnDate(date) }
 
             // Задачи
-            val dayTasks = tasks.filter { it.dueDateIso == dateIso && !it.isCompleted }
+            val pendingTasksCount = pendingTaskCountByDate[dateIso] ?: 0
 
             // Цветовые точки для мини-индикаторов (до 4 точек)
             val dotColors = mutableListOf<String>()
@@ -98,7 +104,7 @@ class GetMonthCalendarUseCase(
                 }
                 if (dotColors.size >= 4) break
             }
-            if (dayTasks.isNotEmpty() && dotColors.size < 4) {
+            if (pendingTasksCount > 0 && dotColors.size < 4) {
                 dotColors.add("#FF9500") // Оранжевая точка дедлайна
             }
 
@@ -112,7 +118,7 @@ class GetMonthCalendarUseCase(
                     isVacation = isVacation,
                     slotsCount = matchingSlots.size,
                     eventsCount = dayEvents.size,
-                    pendingTasksCount = dayTasks.size,
+                    pendingTasksCount = pendingTasksCount,
                     dotColorsHex = dotColors.take(4)
                 )
             )

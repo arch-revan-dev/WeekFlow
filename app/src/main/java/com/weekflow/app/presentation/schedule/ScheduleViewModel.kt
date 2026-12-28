@@ -3,6 +3,7 @@ package com.weekflow.app.presentation.schedule
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weekflow.app.core.notifications.NotificationScheduler
+import com.weekflow.app.core.util.DateTimeUtils
 import com.weekflow.app.domain.model.Activity
 import com.weekflow.app.domain.model.CalendarEvent
 import com.weekflow.app.domain.model.DayScheduleUiModel
@@ -20,12 +21,17 @@ import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.domain.repository.UndoSnapshotInfo
 import com.weekflow.app.domain.usecase.CalculateWeekCycleUseCase
 import com.weekflow.app.domain.usecase.GetDayScheduleUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -68,11 +74,18 @@ class ScheduleViewModel(
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
 
-    // 15-second live ticker for real-time lesson progress and countdowns
-    private val timeTicker = flow {
-        while (true) {
-            emit(LocalTime.now())
-            delay(15_000)
+    // 15-second live ticker runs only while viewing today and while UI is actively subscribed
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val timeTicker = _selectedDate.flatMapLatest { date ->
+        if (date == LocalDate.now()) {
+            flow {
+                while (true) {
+                    emit(LocalTime.now())
+                    delay(15_000)
+                }
+            }
+        } else {
+            flowOf(LocalTime.MIN)
         }
     }
 
@@ -179,9 +192,9 @@ class ScheduleViewModel(
             rawAllSlots = rawSlots,
             rawAllTasks = rawTasks
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
-        started = SharingStarted.Eagerly,
+        started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ScheduleUiState()
     )
 
@@ -348,7 +361,7 @@ class ScheduleViewModel(
                         val startMin = 8 * 60 + 30 + (targetPeriodOrder - 1) * (profile.defaultDurationMinutes + profile.defaultBreakMinutes)
                         val start = LocalTime.of((startMin / 60) % 24, startMin % 60)
                         val end = start.plusMinutes(durationMin)
-                        String.format("%02d:%02d", start.hour, start.minute) to String.format("%02d:%02d", end.hour, end.minute)
+                        DateTimeUtils.formatTime(start.hour, start.minute) to DateTimeUtils.formatTime(end.hour, end.minute)
                     }
                 }
             }

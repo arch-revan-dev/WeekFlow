@@ -55,13 +55,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weekflow.app.core.designsystem.components.PresetSelectorChip
+import com.weekflow.app.core.designsystem.components.TopBarActionButton
+import com.weekflow.app.core.designsystem.components.WeekFlowScreenTitle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,8 +115,8 @@ fun TasksScreen(
     onOpenNotificationCenter: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val undoSnapshot by viewModel.lastUndoSnapshot.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val undoSnapshot by viewModel.lastUndoSnapshot.collectAsStateWithLifecycle()
     val iosColors = LocalIosColors.current
     val appProfile = uiState.activePreset.appProfile
     val context = LocalContext.current
@@ -129,7 +133,9 @@ fun TasksScreen(
         Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
     }
 
-    val activityMap = uiState.rawAllActivities.associateBy { it.id }
+    val activityMap = remember(uiState.rawAllActivities) {
+        uiState.rawAllActivities.associateBy { it.id }
+    }
 
     var quickTaskText by remember { mutableStateOf("") }
     var quickTaskPriority by remember { mutableStateOf(TaskPriority.NONE) }
@@ -143,7 +149,9 @@ fun TasksScreen(
     var showRhythmSheet by remember { mutableStateOf(false) }
     var expandedActionsTaskId by remember { mutableStateOf<String?>(null) }
 
-    val presetColor = ColorParser.parseHexColor(uiState.activePreset.colorHex)
+    val presetColor = remember(uiState.activePreset.colorHex) {
+        ColorParser.parseHexColor(uiState.activePreset.colorHex)
+    }
 
     @Composable
     fun renderTaskRow(
@@ -293,210 +301,141 @@ fun TasksScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
+                            WeekFlowScreenTitle(
                                 text = appProfile.taskTerm,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = iosColors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
 
-                            Box(
-                                modifier = Modifier
-                                    .widthIn(min = 78.dp, max = 140.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(presetColor.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f))
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        showPresetSheet = true
-                                    }
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(text = uiState.activePreset.iconEmoji, fontSize = 11.sp)
-                                    Text(
-                                        text = if (uiState.preferences.showAllPresetsTasks) "Все пресеты" else uiState.activePreset.name,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = presetColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = "Пресеты",
-                                        tint = presetColor,
-                                        modifier = Modifier.size(13.dp)
-                                    )
+                            PresetSelectorChip(
+                                iconEmoji = uiState.activePreset.iconEmoji,
+                                label = if (uiState.preferences.showAllPresetsTasks) "Все пресеты" else uiState.activePreset.name,
+                                color = presetColor,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showPresetSheet = true
                                 }
-                            }
+                            )
                         }
                     },
                     actions = {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showSearchBar = !showSearchBar
-                                if (!showSearchBar) {
-                                    viewModel.onSearchQueryChanged("")
-                                }
-                            },
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (showSearchBar) IosBlue.copy(alpha = if (iosColors.isDark) 0.18f else 0.12f)
-                                    else Color.Transparent
-                                )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 8.dp)
                         ) {
-                            Icon(
-                                imageVector = if (showSearchBar) Icons.Rounded.Close else Icons.Rounded.Search,
+                            TopBarActionButton(
+                                icon = if (showSearchBar) Icons.Rounded.Close else Icons.Rounded.Search,
                                 contentDescription = "Поиск",
-                                tint = IosBlue,
-                                modifier = Modifier.size(20.dp)
+                                isActive = showSearchBar,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    showSearchBar = !showSearchBar
+                                    if (!showSearchBar) {
+                                        viewModel.onSearchQueryChanged("")
+                                    }
+                                }
                             )
-                        }
 
-                        if (onOpenNotificationCenter != null) {
-                            Box {
-                                IconButton(
+                            if (onOpenNotificationCenter != null) {
+                                TopBarActionButton(
+                                    icon = if (unreadNotificationsCount > 0) {
+                                        Icons.Rounded.Notifications
+                                    } else {
+                                        Icons.Rounded.NotificationsNone
+                                    },
+                                    contentDescription = "Центр уведомлений",
+                                    isActive = unreadNotificationsCount > 0,
+                                    showBadgeDot = unreadNotificationsCount > 0,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onOpenNotificationCenter()
-                                    },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (unreadNotificationsCount > 0) {
-                                            Icons.Rounded.Notifications
-                                        } else {
-                                            Icons.Rounded.NotificationsNone
-                                        },
-                                        contentDescription = "Центр уведомлений",
-                                        tint = IosBlue,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                if (unreadNotificationsCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(top = 5.dp, end = 5.dp)
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(IosRed)
-                                    )
-                                }
+                                    }
+                                )
                             }
-                        }
 
-                        Box {
-                            IconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showOverflowMenu = true
-                                },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MoreVert,
+                            Box {
+                                TopBarActionButton(
+                                    icon = Icons.Rounded.MoreVert,
                                     contentDescription = "Ещё",
-                                    tint = IosBlue,
-                                    modifier = Modifier.size(20.dp)
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showOverflowMenu = true
+                                    }
                                 )
+                                DropdownMenu(
+                                    expanded = showOverflowMenu,
+                                    onDismissRequest = { showOverflowMenu = false },
+                                    containerColor = iosColors.card
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Регулярные напоминания", color = iosColors.textPrimary) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Notifications,
+                                                contentDescription = null,
+                                                tint = iosColors.accent
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showRhythmSheet = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Скопировать по дням", color = iosColors.textPrimary) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ContentCopy,
+                                                contentDescription = null,
+                                                tint = iosColors.accent
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            val formatted = viewModel.buildFormattedTasksByDays()
+                                            copyTextToClipboard(formatted, "Задачи скопированы")
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Аналитика", color = iosColors.textPrimary) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.QueryStats,
+                                                contentDescription = null,
+                                                tint = iosColors.accent
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showInsightsSheet = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Фокус-таймер", color = iosColors.textPrimary) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.HourglassTop,
+                                                contentDescription = null,
+                                                tint = iosColors.accent
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            focusTimerTitle = "Фокус-сессия"
+                                            showFocusTimer = true
+                                        }
+                                    )
+                                }
                             }
-                            DropdownMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false },
-                                containerColor = iosColors.card
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Регулярные напоминания", color = iosColors.textPrimary) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.NotificationsActive,
-                                            contentDescription = null,
-                                            tint = IosBlue
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showRhythmSheet = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Скопировать по дням", color = iosColors.textPrimary) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.ContentCopy,
-                                            contentDescription = null,
-                                            tint = IosBlue
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        val formatted = viewModel.buildFormattedTasksByDays()
-                                        copyTextToClipboard(formatted, "Задачи скопированы")
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Аналитика", color = iosColors.textPrimary) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.QueryStats,
-                                            contentDescription = null,
-                                            tint = IosBlue
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showInsightsSheet = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Фокус-таймер", color = iosColors.textPrimary) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.HourglassEmpty,
-                                            contentDescription = null,
-                                            tint = IosBlue
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        focusTimerTitle = "Фокус-сессия"
-                                        showFocusTimer = true
-                                    }
-                                )
-                            }
-                        }
 
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onAddNewTask()
-                            }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(IosBlue),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Добавить",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
+                            TopBarActionButton(
+                                icon = Icons.Rounded.Add,
+                                contentDescription = "Добавить",
+                                isPrimary = true,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onAddNewTask()
+                                }
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(

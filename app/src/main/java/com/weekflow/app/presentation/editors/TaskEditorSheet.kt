@@ -267,7 +267,7 @@ fun TaskEditorSheet(
         // Remove any newly copied files that were never saved
         attachments
             .filter { it.id in newlyAddedAttachmentIds }
-            .forEach { TaskAttachmentHelper.deleteLocalFile(it) }
+            .forEach { TaskAttachmentHelper.deleteLocalFile(context, it) }
         onDismiss()
     }
 
@@ -310,7 +310,7 @@ fun TaskEditorSheet(
                                 .background(IosRed.copy(alpha = if (isDark) 0.16f else 0.10f))
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    initialTask.attachments.forEach { TaskAttachmentHelper.deleteLocalFile(it) }
+                                    initialTask.attachments.forEach { TaskAttachmentHelper.deleteLocalFile(context, it) }
                                     onDelete(initialTask.id)
                                     onDismiss()
                                 },
@@ -710,7 +710,7 @@ fun TaskEditorSheet(
                 onRemoveAttachment = { att ->
                     attachments = attachments.filterNot { it.id == att.id }
                     if (att.id in newlyAddedAttachmentIds) {
-                        TaskAttachmentHelper.deleteLocalFile(att)
+                        TaskAttachmentHelper.deleteLocalFile(context, att)
                         newlyAddedAttachmentIds = newlyAddedAttachmentIds - att.id
                     } else {
                         removedInitialAttachments = removedInitialAttachments + att
@@ -859,7 +859,7 @@ fun TaskEditorSheet(
             Button(
                 onClick = {
                     if (title.isNotBlank()) {
-                        removedInitialAttachments.forEach { TaskAttachmentHelper.deleteLocalFile(it) }
+                        removedInitialAttachments.forEach { TaskAttachmentHelper.deleteLocalFile(context, it) }
                         val finalSubtasks = if (newSubtaskText.isNotBlank()) {
                             subtasks + SubtaskItem(title = newSubtaskText.trim())
                         } else {

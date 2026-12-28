@@ -10,6 +10,25 @@ import java.util.Locale
 
 object DateTimeUtils {
 
+    val HH_MM_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    fun formatTime(hour: Int, minute: Int): String {
+        return String.format(Locale.US, "%02d:%02d", hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+    }
+
+    fun pluralizeRu(count: Int, one: String, few: String, many: String): String {
+        val absCount = kotlin.math.abs(count)
+        val mod100 = absCount % 100
+        val mod10 = absCount % 10
+        val word = when {
+            mod100 in 11..19 -> many
+            mod10 == 1 -> one
+            mod10 in 2..4 -> few
+            else -> many
+        }
+        return "$count $word"
+    }
+
     private val russianMonthNamesNominative = listOf(
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"

@@ -2,6 +2,7 @@ package com.weekflow.app.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.weekflow.app.core.util.TaskAttachmentHelper
 import com.weekflow.app.data.local.db.WeekFlowDatabase
 import com.weekflow.app.data.local.db.entity.ActivityEntity
 import com.weekflow.app.data.local.db.entity.EventEntity
@@ -26,10 +27,15 @@ import com.weekflow.app.domain.repository.NotificationLogRepository
 import com.weekflow.app.domain.repository.ScheduleRepository
 import com.weekflow.app.domain.repository.UndoSnapshotInfo
 import com.weekflow.app.widget.WeekFlowWidgetUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import java.io.File
@@ -68,6 +74,8 @@ class ScheduleRepositoryImpl(
     private val taskDao = database.taskDao()
     private val vacationDao = database.vacationDao()
 
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
     private var inMemorySnapshot: PersistedUndoSnapshot? = null
     private val _lastUndoSnapshot = MutableStateFlow<UndoSnapshotInfo?>(null)
     override val lastUndoSnapshot: Flow<UndoSnapshotInfo?> = _lastUndoSnapshot.asStateFlow()
@@ -76,7 +84,9 @@ class ScheduleRepositoryImpl(
         get() = context?.filesDir?.let { File(it, "weekflow_undo_snapshot.json") }
 
     init {
-        loadPersistedUndoSnapshotIfRecent()
+        ioScope.launch {
+            loadPersistedUndoSnapshotIfRecent()
+        }
     }
 
     private fun loadPersistedUndoSnapshotIfRecent() {
@@ -93,6 +103,8 @@ class ScheduleRepositoryImpl(
                     actionLabel = decoded.actionLabel,
                     timestampMillis = decoded.timestampMillis
                 )
+            } else {
+                runCatching { file.delete() }
             }
         } catch (_: Exception) {
         }
@@ -120,18 +132,37 @@ class ScheduleRepositoryImpl(
             actionLabel = actionLabel,
             timestampMillis = snapshot.timestampMillis
         )
-        try {
-            undoFile?.writeText(JsonImportExportManager.json.encodeToString(snapshot))
-        } catch (_: Exception) {
+        withContext(Dispatchers.IO) {
+            try {
+                undoFile?.writeText(JsonImportExportManager.json.encodeToString(snapshot))
+            } catch (_: Exception) {
+            }
         }
     }
 
     override suspend fun dismissUndoSnapshot() {
         inMemorySnapshot = null
         _lastUndoSnapshot.value = null
-        try {
-            undoFile?.delete()
-        } catch (_: Exception) {
+        withContext(Dispatchers.IO) {
+            try {
+                undoFile?.delete()
+            } catch (_: Exception) {
+            }
+            cleanupOrphanedAttachmentsInternal()
+        }
+    }
+
+    private suspend fun cleanupOrphanedAttachmentsInternal() {
+        val ctx = context ?: return
+        runCatching {
+            val dbPaths = taskDao.getAllList()
+                .flatMap { it.toDomain().attachments }
+                .map { it.localPath }
+            val undoPaths = inMemorySnapshot?.payload?.tasks
+                ?.flatMap { it.attachments }
+                ?.map { it.localPath }
+                .orEmpty()
+            TaskAttachmentHelper.cleanupOrphanedAttachments(ctx, (dbPaths + undoPaths).toSet())
         }
     }
 
@@ -214,9 +245,9 @@ class ScheduleRepositoryImpl(
         return true
     }
 
-    private suspend fun notifyWidget() {
+    private fun notifyWidget() {
         context?.let { ctx ->
-            WeekFlowWidgetUpdater.forceUpdateAll(ctx)
+            WeekFlowWidgetUpdater.requestUpdateAll(ctx)
         }
     }
 
@@ -259,6 +290,7 @@ class ScheduleRepositoryImpl(
         if (existing != null) {
             logUserChange("Удалён пресет", "${existing.iconEmoji} ${existing.name}")
         }
+        ioScope.launch { cleanupOrphanedAttachmentsInternal() }
         notifyWidget()
     }
 
@@ -669,9 +701,8 @@ class ScheduleRepositoryImpl(
 
     override suspend fun exportCleanSchedule(presetId: String): CleanSchedulePayload {
         val targetPreset = presetId.ifBlank { SchedulePreset.DEFAULT_ID }
-        val activities = activityDao.getAllList()
+        val activities = activityDao.getByPresetList(targetPreset)
             .map { it.toDomain() }
-            .filter { it.presetId == targetPreset }
             .map { domain ->
                 ActivityDto(
                     id = domain.id,
@@ -685,9 +716,8 @@ class ScheduleRepositoryImpl(
                 )
             }
 
-        val slots = slotDao.getAllList()
+        val slots = slotDao.getByPresetList(targetPreset)
             .map { it.toDomain() }
-            .filter { it.presetId == targetPreset }
             .map { domain ->
                 SlotDto(
                     id = domain.id,
@@ -707,9 +737,8 @@ class ScheduleRepositoryImpl(
                 )
             }
 
-        val events = eventDao.getAllList()
+        val events = eventDao.getByPresetList(targetPreset)
             .map { it.toDomain() }
-            .filter { it.presetId == targetPreset }
             .map { domain ->
                 EventDto(
                     id = domain.id,
@@ -728,9 +757,8 @@ class ScheduleRepositoryImpl(
                 )
             }
 
-        val tasks = taskDao.getAllList()
+        val tasks = taskDao.getByPresetList(targetPreset)
             .map { it.toDomain() }
-            .filter { it.presetId == targetPreset }
             .map { domain ->
                 TaskDto(
                     id = domain.id,
