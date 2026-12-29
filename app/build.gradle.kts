@@ -12,8 +12,8 @@ android {
         applicationId = "com.weekflow.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "4.9.0"
+        versionCode = 25
+        versionName = "4.9.1"
     }
 
     buildTypes {

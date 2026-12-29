@@ -150,33 +150,28 @@ fun NotificationCenterSheet(
                     Text(
                         text = "Центр событий",
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = iosColors.textPrimary
                     )
                     if (unreadCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(IosBlue.copy(alpha = if (isDark) 0.20f else 0.12f))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "$unreadCount",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = IosBlue
-                            )
-                        }
+                        Text(
+                            text = "$unreadCount",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = iosColors.accent
+                        )
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     if (unreadCount > 0) {
                         HeaderMiniIcon(
                             icon = Icons.Rounded.DoneAll,
                             contentDescription = "Прочитать все",
-                            tint = IosBlue,
-                            containerColor = IosBlue.copy(alpha = if (isDark) 0.18f else 0.11f),
+                            tint = iosColors.accent,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onMarkAllRead()
@@ -186,8 +181,7 @@ fun NotificationCenterSheet(
                     HeaderMiniIcon(
                         icon = Icons.Rounded.Tune,
                         contentDescription = "Настройки журнала",
-                        tint = if (showInlineSettings) IosBlue else iosColors.textPrimary,
-                        active = showInlineSettings,
+                        tint = if (showInlineSettings) iosColors.accent else iosColors.textSecondary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showInlineSettings = !showInlineSettings
@@ -197,8 +191,7 @@ fun NotificationCenterSheet(
                         HeaderMiniIcon(
                             icon = Icons.Rounded.DeleteOutline,
                             contentDescription = "Очистить журнал",
-                            tint = IosRed,
-                            containerColor = IosRed.copy(alpha = if (isDark) 0.16f else 0.10f),
+                            tint = iosColors.textSecondary,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onClearAll()
@@ -221,13 +214,13 @@ fun NotificationCenterSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(iosColors.cardSecondary.copy(alpha = if (isDark) 0.65f else 0.78f))
-                        .padding(14.dp),
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "ГИБКАЯ НАСТРОЙКА ЖУРНАЛА",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "Настройка журнала",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
                         color = iosColors.textSecondary
                     )
                     LogToggleRow(
@@ -369,9 +362,9 @@ fun NotificationCenterSheet(
                 ) {
                     groupedByDay.forEach { (date, dayEntries) ->
                         val headerText = when {
-                            date.isEqual(today) -> "СЕГОДНЯ"
-                            date.isEqual(yesterday) -> "ВЧЕРА"
-                            else -> DateTimeUtils.formatDateWithDay(date).uppercase()
+                            date.isEqual(today) -> "Сегодня"
+                            date.isEqual(yesterday) -> "Вчера"
+                            else -> DateTimeUtils.formatDateWithDay(date)
                         }
                         item(key = "day_$date") {
                             Text(
@@ -492,12 +485,8 @@ fun NotificationCenterSheet(
                                         )
                                         Box(
                                             modifier = Modifier
-                                                .size(26.dp)
+                                                .size(28.dp)
                                                 .clip(CircleShape)
-                                                .background(
-                                                    if (isDark) Color.White.copy(alpha = 0.08f)
-                                                    else Color.Black.copy(alpha = 0.05f)
-                                                )
                                                 .clickable {
                                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     onDeleteEntry(entry.id)
@@ -507,8 +496,8 @@ fun NotificationCenterSheet(
                                             Icon(
                                                 imageVector = Icons.Rounded.Close,
                                                 contentDescription = "Удалить запись",
-                                                tint = iosColors.textSecondary,
-                                                modifier = Modifier.size(14.dp)
+                                                tint = iosColors.textMuted,
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
@@ -527,22 +516,12 @@ private fun HeaderMiniIcon(
     icon: ImageVector,
     contentDescription: String,
     tint: Color,
-    active: Boolean = false,
-    containerColor: Color? = null,
     onClick: () -> Unit
 ) {
-    val iosColors = LocalIosColors.current
-    val isDark = iosColors.isDark
-    val resolvedBg = containerColor ?: if (active) {
-        IosBlue.copy(alpha = if (isDark) 0.20f else 0.12f)
-    } else {
-        if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
-    }
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .size(36.dp)
             .clip(CircleShape)
-            .background(resolvedBg)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -550,7 +529,7 @@ private fun HeaderMiniIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }

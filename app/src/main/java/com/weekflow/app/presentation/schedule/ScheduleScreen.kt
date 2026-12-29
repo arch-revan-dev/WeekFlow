@@ -72,9 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weekflow.app.core.designsystem.IosBlue
 import com.weekflow.app.core.designsystem.IosRed
-import com.weekflow.app.core.designsystem.components.PresetSelectorChip
 import com.weekflow.app.core.designsystem.components.TopBarActionButton
-import com.weekflow.app.core.designsystem.components.WeekFlowScreenTitle
+import com.weekflow.app.core.designsystem.components.WeekFlowHeaderWithPreset
 import com.weekflow.app.core.designsystem.LocalAppSurfaceStyle
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
@@ -224,43 +223,22 @@ fun ScheduleScreen(
             TopAppBar(
                 windowInsets = TopAppBarDefaults.windowInsets,
                 title = {
-                    Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            WeekFlowScreenTitle(
-                                text = DateTimeUtils.formatMonthYearHeader(uiState.selectedDate),
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-
-                            PresetSelectorChip(
-                                iconEmoji = uiState.activePreset.iconEmoji,
-                                label = uiState.activePreset.name,
-                                color = presetColor,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showPresetSheet = true
-                                }
-                            )
-                        }
-
-                        if (uiState.preferences.isTwoWeekCycleEnabled && uiState.activeWeekCycle != WeekCycle.EVERY_WEEK) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(iosColors.cardSecondary)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = uiState.activeWeekCycle.shortBadge,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = iosColors.accent
-                                )
-                            }
-                        }
+                    val cycleBadge = if (uiState.preferences.isTwoWeekCycleEnabled && uiState.activeWeekCycle != WeekCycle.EVERY_WEEK) {
+                        uiState.activeWeekCycle.shortBadge
+                    } else {
+                        null
                     }
+                    WeekFlowHeaderWithPreset(
+                        title = DateTimeUtils.formatMonthYearHeader(uiState.selectedDate),
+                        presetEmoji = uiState.activePreset.iconEmoji,
+                        presetLabel = uiState.activePreset.name,
+                        presetColor = presetColor,
+                        secondaryBadge = cycleBadge,
+                        onPresetClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showPresetSheet = true
+                        }
+                    )
                 },
                 actions = {
                     Row(

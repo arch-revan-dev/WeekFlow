@@ -70,9 +70,8 @@ import com.weekflow.app.core.designsystem.IosRed
 import com.weekflow.app.core.designsystem.LocalBottomBarOverlayPadding
 import com.weekflow.app.core.designsystem.LocalIosColors
 import com.weekflow.app.core.designsystem.components.AppNoticeBanner
-import com.weekflow.app.core.designsystem.components.PresetSelectorChip
 import com.weekflow.app.core.designsystem.components.TopBarActionButton
-import com.weekflow.app.core.designsystem.components.WeekFlowScreenTitle
+import com.weekflow.app.core.designsystem.components.WeekFlowHeaderWithPreset
 import com.weekflow.app.core.designsystem.components.FocusTimerDialog
 import com.weekflow.app.core.designsystem.components.IosSegmentedControl
 import com.weekflow.app.core.designsystem.components.LessonSlotCard
@@ -195,24 +194,16 @@ fun CalendarScreen(
             TopAppBar(
                 windowInsets = TopAppBarDefaults.windowInsets,
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        WeekFlowScreenTitle(
-                            text = DateTimeUtils.formatMonthYearHeader(uiState.currentYearMonth.atDay(1)),
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        PresetSelectorChip(
-                            iconEmoji = uiState.activePreset.iconEmoji,
-                            label = uiState.activePreset.name,
-                            color = presetColor,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showPresetSheet = true
-                            }
-                        )
-                    }
+                    WeekFlowHeaderWithPreset(
+                        title = DateTimeUtils.formatMonthYearHeader(uiState.currentYearMonth.atDay(1)),
+                        presetEmoji = uiState.activePreset.iconEmoji,
+                        presetLabel = uiState.activePreset.name,
+                        presetColor = presetColor,
+                        onPresetClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showPresetSheet = true
+                        }
+                    )
                 },
                 actions = {
                     val isDayList = calendarViewMode == ScheduleViewMode.DAY_LIST

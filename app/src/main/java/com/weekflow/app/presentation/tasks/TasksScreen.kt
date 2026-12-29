@@ -63,9 +63,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.weekflow.app.core.designsystem.components.PresetSelectorChip
 import com.weekflow.app.core.designsystem.components.TopBarActionButton
-import com.weekflow.app.core.designsystem.components.WeekFlowScreenTitle
+import com.weekflow.app.core.designsystem.components.WeekFlowHeaderWithPreset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -297,25 +296,16 @@ fun TasksScreen(
                 TopAppBar(
                     windowInsets = TopAppBarDefaults.windowInsets,
                     title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            WeekFlowScreenTitle(
-                                text = appProfile.taskTerm,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-
-                            PresetSelectorChip(
-                                iconEmoji = uiState.activePreset.iconEmoji,
-                                label = if (uiState.preferences.showAllPresetsTasks) "Все пресеты" else uiState.activePreset.name,
-                                color = presetColor,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showPresetSheet = true
-                                }
-                            )
-                        }
+                        WeekFlowHeaderWithPreset(
+                            title = appProfile.taskTerm,
+                            presetEmoji = uiState.activePreset.iconEmoji,
+                            presetLabel = if (uiState.preferences.showAllPresetsTasks) "Все пресеты" else uiState.activePreset.name,
+                            presetColor = presetColor,
+                            onPresetClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showPresetSheet = true
+                            }
+                        )
                     },
                     actions = {
                         Row(
